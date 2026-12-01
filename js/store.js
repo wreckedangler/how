@@ -42,7 +42,7 @@ export async function load() {
     const rows = await fetchAll();
     if (rows.length) {
       NODES = rows.map(r => ({ id: r.id, name: r.name, type: r.type, icon: r.icon, era: r.era, desc: r.descr, needs: r.needs, tools: r.tools,
-        cond: r.cond, steps: r.steps, warn: r.warn, safety: r.safety, auto: r.auto, category: r.category }));
+        cond: r.cond, steps: r.steps, warn: r.warn, safety: r.safety, auto: r.auto, checked: !!r.checked_at, category: r.category }));
       SYM = Object.fromEntries(rows.map(r => [r.id, r.sym]));
       SOURCE = 'live';
     }

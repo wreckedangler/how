@@ -365,7 +365,7 @@ function openSheet(id) {
       <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(n.name)}</h3></div></div>
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     <p class="desc">${esc(n.desc || '')}</p>
-    ${n.auto ? '<span class="autonote">Automatisch erstellt · geprüft auf Vollständigkeit, nicht von Hand redigiert</span>' : ''}
+    ${n.auto ? `<span class="autonote">${n.checked ? 'Automatisch erstellt · unabhängig nachgeprüft' : 'Automatisch erstellt · Nachprüfung ausstehend'}</span>` : ''}
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}
     ${locked ? `<div class="safe"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Die Herstellung zeigen wir bewusst nur in der Übersicht: welche Stoffe beteiligt sind, aber keine Mengen und keine Arbeitsschritte.</span></div>` : ''}
     ${n.needs?.length ? `<div class="dsec">Braucht</div><div class="chips">${n.needs.map(chip).join('')}</div>`
