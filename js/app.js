@@ -20,10 +20,17 @@ function closure(id, next) {
   while (q.length) for (const k of next(q.pop())) if (!seen.has(k)) { seen.add(k); q.push(k); }
   return seen;
 }
-const ancestors = id => closure(id, x => inputsOf(BY_ID[x]));
+// Werkzeuge und Anlagen sind Endpunkte: Man braucht sie, aber woraus sie selbst bestehen, ist ein eigener Baum.
+const isTool = id => BY_ID[id].type === 'tool';
+const ancestors = id => closure(id, x => (x === id || !isTool(x) ? inputsOf(BY_ID[x]) : []));
 const descendants = id => closure(id, x => USED_BY[x] || []);
 const TIER = {};
-const tier = id => id in TIER ? TIER[id] : (TIER[id] = inputsOf(BY_ID[id]).length ? 1 + Math.max(...inputsOf(BY_ID[id]).map(tier)) : 0);
+// Stufe = Verarbeitungsschritte entlang der Bestandteile (Werkzeuge verlängern die Kette nicht)
+const tier = id => {
+  if (id in TIER) return TIER[id];
+  const n = BY_ID[id], needs = n.needs || [];
+  return (TIER[id] = needs.length ? 1 + Math.max(...needs.map(tier)) : (n.tools || []).length ? 1 : 0);
+};
 
 const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${sym(id)}</em></span>`;
 const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -129,7 +136,7 @@ const phone = () => innerWidth < 640;
 const DIM = () => phone()
   ? { cw: 146, ch: 58, rw: 250, rh: 90, bw: 116, bh: 42, gx: 10, gy: 76, rowgap: 12, per: 3, bper: 3 }
   : { cw: 184, ch: 64, rw: 280, rh: 96, bw: 128, bh: 44, gx: 18, gy: 90, rowgap: 18, per: 6, bper: 6 };
-const kidsOf = (id, mode) => (mode === 'needs' ? inputsOf(BY_ID[id]) : USED_BY[id] || []);
+const kidsOf = (id, mode) => (mode === 'needs' ? (isTool(id) && id !== S.root ? [] : inputsOf(BY_ID[id])) : USED_BY[id] || []);
 
 // Welche Kinder ein Knoten gerade zeigt: aufgeklappt (S.open) oder entlang der Reise (S.tour)
 function kidsFn() {
@@ -224,6 +231,7 @@ function cardParts(id, p) {
   let sub;
   if (isRoot) sub = `${TYPES[m.type].label}${m.era ? ' · ' + m.era : ''}`;
   else if (p.basis) sub = `in ${L.basisUsers.get(id).size} Schritten`;
+  else if (S.mode === 'needs' && m.type === 'tool' && inputsOf(m).length) sub = 'Werkzeug · eigener Baum';
   else sub = `${TYPES[m.type].label}${kc ? ` · ${S.mode === 'needs' ? 'aus' : 'für'} ${kc}` : ''}`;
   const open = S.tour ? false : S.open.has(id);
   const tog = !isRoot && !p.basis && !S.tour && kc ? `<span class="tog ${open ? 'on' : ''}" data-tog="${id}">${open ? '−' : '+' + kc}</span>` : '';
@@ -393,7 +401,10 @@ function camFocus(ids, { max = defScale(), ms = 650, bottom = null } = {}) {
   const aw = r.width - pad * 2, ah = r.height - top - bot;
   const s = Math.max(0.3, Math.min(max, aw / (x1 - x0), ah / (y1 - y0)));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  camTo(r.width / 2 - cx * s, top + ah / 2 - cy * s, s, ms);
+  // Passt alles hinein, oben ausrichten statt in der Mitte schweben lassen
+  const free = ah - (y1 - y0) * s;
+  const ty = free > 0 ? top + Math.min(free / 2, 28) - y0 * s : top + ah / 2 - cy * s;
+  camTo(r.width / 2 - cx * s, ty, s, ms);
 }
 function home() { camFocus([...S.L.pos.keys()], { ms: 0 }); }
 function fit() {

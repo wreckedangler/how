@@ -27,7 +27,7 @@ svg { display: block; }
   background: linear-gradient(150deg, color-mix(in srgb, var(--c) 9%, #fff) 0%, color-mix(in srgb, var(--c) 22%, #fff) 100%);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 26%, transparent) inset, 0 1px 0 rgba(255, 255, 255, .8) inset; }
 .med em { font-style: normal; font-family: var(--serif); font-weight: 600; font-size: 17px; letter-spacing: -.02em; color: var(--d); line-height: 1; transform: translateY(2.5px); }
-.med i { position: absolute; left: 4px; top: 2.5px; line-height: 1; font-style: normal; font-size: 8.5px; font-weight: 700; color: color-mix(in srgb, var(--d) 70%, transparent); letter-spacing: .02em; }
+.med i { position: absolute; left: 5px; top: 4px; line-height: 1; font-style: normal; font-size: 8.5px; font-weight: 700; color: color-mix(in srgb, var(--d) 70%, transparent); letter-spacing: .02em; }
 .med.long em { font-size: 12.5px; letter-spacing: -.03em; }
 .med.xl em { font-size: 15.5px; }
 .med.xs { width: 26px; height: 26px; border-radius: 8px; }
@@ -162,6 +162,7 @@ svg { display: block; }
 .card.root { padding: 0 18px 0 12px; gap: 14px; border-radius: 24px; background: linear-gradient(180deg, #fffefb, #fff8ec);
   box-shadow: var(--s2), 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent), 0 0 60px -10px color-mix(in srgb, var(--c) 45%, transparent); }
 .card.root .med { width: 62px; height: 62px; border-radius: 17px; }
+.card.root .med i { left: 8px; top: 6px; font-size: 10px; }
 .card.root .med em { font-size: 25px; }
 .card.root .med.long em { font-size: 17px; }
 .card.root b { font-family: var(--serif); font-weight: 600; font-size: 23px; letter-spacing: -.02em; }
