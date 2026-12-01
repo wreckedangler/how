@@ -161,7 +161,7 @@ export const BY_ID = Object.fromEntries(NODES.map(n => [n.id, n]));
 export const inputsOf = n => [...(n.needs || []), ...(n.tools || [])];
 export const USED_BY = {};
 for (const n of NODES) for (const i of inputsOf(n)) (USED_BY[i] ||= []).push(n.id);
-export const FEATURED = ['gluehbirne', 'glas', 'seife', 'bronze', 'stahl', 'papier', 'brot', 'batterie', 'linse', 'schwarzpulver'];
+export const FEATURED = ['smartphone','gluehbirne','schokolade','glas','beton','auto','penicillin','seife','stahl','brot','papier','schwarzpulver'];
 
 // Element-Symbole («Periodensystem der Dinge»): Formeln wo sinnvoll, sonst Kürzel
 export const SYM = {
