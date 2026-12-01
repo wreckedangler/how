@@ -130,11 +130,11 @@ svg { display: block; }
 .bartitle span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); font-weight: 700; }
 .bartitle b { font-family: var(--serif); font-weight: 600; font-size: 21px; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
-.seg { position: absolute; z-index: 5; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 15px;
+.seg { position: absolute; z-index: 5; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 24px); top: calc(env(safe-area-inset-top) + 64px); display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 15px;
   background: rgba(235, 230, 218, .72); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 0 0 1px var(--line); }
 .seg::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: var(--card); box-shadow: var(--s1); transition: transform .35s var(--ease); }
 .seg[data-m="leads"]::before { transform: translateX(100%); }
-.seg button { position: relative; padding: 8px 14px; font-size: 13px; font-weight: 650; color: var(--ink3); transition: color .25s; white-space: nowrap; }
+.seg button { position: relative; padding: 8px 16px; text-align: center; font-size: 13px; font-weight: 650; color: var(--ink3); transition: color .25s; white-space: nowrap; }
 .seg[data-m="needs"] button[data-m="needs"], .seg[data-m="leads"] button[data-m="leads"] { color: var(--ink); }
 
 #edges { position: absolute; overflow: visible; left: 0; top: 0; }
