@@ -7,12 +7,49 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const col = id => TYPES[BY_ID[id].type].color;
 const sym = id => SYM[id] || BY_ID[id].name.slice(0, 2);
 const isLong = id => sym(id).replace(/[₀-₉()]/g, '').length > 3 || sym(id).length > 4;
-const FUGEN = ['pfeife','tiegel','pumpe','pulver','schwert','faser','draht','faden','stoff','flasche','kalk','ofen','birne','säule','asche','erz','stein','hammer','wolle','sieb','eisen','stuhl','haut','kohle','sand','lauge','fett','form','balg','teig','zange'];
-const hy = name => name.split(' ').map(w => {
-  if (w.length < 10) return w;
-  const f = FUGEN.find(f => w.toLowerCase().endsWith(f) && w.length - f.length >= 4);
-  return f ? w.slice(0, w.length - f.length) + '\u00ad' + w.slice(w.length - f.length) : w;
-}).join(' ');
+// Deutsche Silbentrennung (vereinfacht): weiche Trennstellen an Silbengrenzen, damit lange Wörter
+// wie «Verbrennungsmotor» sauber umbrechen statt abgeschnitten zu werden.
+const VOW = 'aeiouäöüyAEIOUÄÖÜY';
+const DIGRAPH = ['sch', 'ch', 'ck', 'ph', 'th', 'qu', 'ie', 'ei', 'ai', 'au', 'eu', 'äu'];
+const ONSET = new Set(['bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gr', 'kl', 'kr', 'pl', 'pr', 'tr', 'pf', 'zw', 'schl', 'schr', 'schw', 'schm', 'schn', 'str', 'spr', 'st']);
+function sylWord(w) {
+  if (w.length < 6 || /[^A-Za-zÄÖÜäöüß]/.test(w)) return w;
+  const t = [];
+  for (let i = 0; i < w.length;) {
+    const d = DIGRAPH.find(g => w.slice(i, i + g.length).toLowerCase() === g);
+    t.push(w.slice(i, i + (d ? d.length : 1))); i += d ? d.length : 1;
+  }
+  const v = x => VOW.includes(x[0]);
+  const cut = new Set();
+  for (let k = 1; k < t.length - 1; k++) {
+    if (v(t[k]) || !v(t[k + 1])) continue;           // Konsonant vor Vokal = Silbenanfang
+    let at = k;
+    if (k >= 2 && !v(t[k - 1]) && ONSET.has((t[k - 1] + t[k]).toLowerCase())) at = k - 1; // «bren», «pfei»
+    if (!t.slice(0, at).some(v)) continue;            // vorne braucht es einen Vokal
+    const pre = t.slice(0, at).join('').length, post = w.length - pre;
+    if (pre >= 3 && post >= 3) cut.add(at);
+  }
+  return t.map((x, i) => (cut.has(i) ? '­' : '') + x).join('');
+}
+// Zusammengesetzte Wörter zuerst in ihre Teile zerlegen (Dampf|lokomotive), dann Silben je Teil
+const PARTS = ['lokomotive','anlage','maschine','apparat','gestein','stein','stoff','farb','ofen','eisen','säure','pfeife','tiegel','motor','zelle','faser',
+  'draht','faden','flasche','pulver','pumpe','reaktor','platte','schirm','kessel','turbine','sprecher','bohnen','blätter','pflanzen','fass','presse','brett',
+  'rübe','garn','nadel','pfanne','topf','bürste','tüte','schiff','wolle','kohle','erz','lauge','beton','glas','silizium','kalk','asche','haut','sieb','stuhl',
+  'form','balg','teig','zange','hammer','birne','säule','schwert','sand','fett','öl','wachs','harz','schimmel','kautschuk','russ','gummi','salz','zucker',
+  'milch','mehl','brot','wasser','luft','gas','dampf','strom','licht','bogen','grafie','leiter','kunst','dünger','wafer','chip','akku','zeug','werk','rad',
+  'bank','stahl','blech','guss','druck','presse','schmelz','spritz','giess','dreh','rohr','glanz','gold','silber','kupfer','zinn','zink','blei','papier','leder','cracker'];
+function splitCompound(w) {
+  const lw = w.toLowerCase();
+  for (const p of [...PARTS].sort((a, b) => b.length - a.length)) {
+    if (lw.endsWith(p) && w.length - p.length >= 3) {
+      const head = w.slice(0, w.length - p.length), tail = w.slice(w.length - p.length);
+      return [...splitCompound(head), tail];
+    }
+  }
+  return [w];
+}
+const hyWord = w => (w.length < 8 ? w : splitCompound(w).map(sylWord).join('­'));
+const hy = name => name.split(/(\s|-)/).map(hyWord).join('');
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function closure(id, next) {
@@ -46,6 +83,7 @@ const FIT = [
   ['.card b', el => el.clientWidth, 12, true],
   ['.card small', el => el.clientWidth, 9, true],
   ['.heroviz .node', () => 200, 10],
+  ['.bartitle b', el => el.clientWidth, 13],
   ['.res b', el => el.parentElement.clientWidth - 150, 12, true],
 ];
 const textW = el => {
@@ -60,7 +98,12 @@ function fitText(scope = document) {
     let fs = parseFloat(getComputedStyle(el).fontSize), lim = max(el), guard = 40;
     while (textW(el) > lim - 1 && fs > min && guard--) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
     // Passt es selbst klein nicht einzeilig: zweizeilig an der Wortfuge trennen statt abschneiden
-    if (wrap && textW(el) > lim - 1) { el.style.fontSize = ''; el.classList.add('wrap'); }
+    if (wrap && textW(el) > lim - 1) {
+      el.style.fontSize = ''; el.classList.add('wrap');
+      // Auch umgebrochen zu lang (z. B. drei Zeilen nötig): Schrift weiter verkleinern
+      let f2 = parseFloat(getComputedStyle(el).fontSize), g2 = 30;
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && f2 > min - 1.5 && g2--) { f2 -= 0.5; el.style.fontSize = f2 + 'px'; }
+    }
   }
 }
 window.__fitText = fitText;
@@ -80,7 +123,7 @@ function renderHero() {
         <circle r="2.6" fill="${col(p.id)}"><animateMotion dur="2.4s" begin="${i * .5}s" repeatCount="indefinite" path="${p.d}"/></circle>
         <circle r="2" fill="${col(p.id)}" opacity=".6"><animateMotion dur="2.4s" begin="${i * .5 + 1.2}s" repeatCount="indefinite" path="${p.d}"/></circle>`).join('')}
     </svg>
-    ${ins.map(([id, y], i) => `<div class="node" style="left:24px;top:${y}px;animation-delay:${i * 90}ms">${med(id)}${esc(BY_ID[id].name)}</div>`).join('')}
+    ${ins.map(([id, y], i) => `<div class="node" style="left:24px;top:${y}px;animation-delay:${i * 90}ms">${med(id)}${esc(hy(BY_ID[id].name))}</div>`).join('')}
     <div class="node goal" style="left:${gx}px;top:${gy - 12}px;animation-delay:320ms">${med('glas', 'big')}Glas</div>
   </div><span class="cap">Live · tippen</span>`;
   $('#heroviz').onclick = () => go('glas', 'needs');
@@ -116,7 +159,7 @@ function renderHome() {
     const n = BY_ID[id], a = ancestors(id).size;
     return `<button class="feat" data-id="${id}" style="--c:${col(id)};animation-delay:${i * 50}ms">
       <span class="top"><span>${String(tier(id)).padStart(2, '0')}</span><span>${TYPES[n.type].label}</span></span>
-      <span class="fsym ${isLong(id) ? 'long' : ''}">${sym(id)}</span><b>${esc(n.name)}</b><small>${a} Bausteine · Stufe ${tier(id)}</small></button>`;
+      <span class="fsym ${isLong(id) ? 'long' : ''}">${sym(id)}</span><b>${esc(hy(n.name))}</b><small>${a} Bausteine · Stufe ${tier(id)}</small></button>`;
   }).join('');
   $('#total').textContent = `${NODES.length} Dinge`;
   renderTable('Alle');
@@ -230,7 +273,7 @@ function cardParts(id, p) {
   const kc = kidsOf(id, S.mode).length;
   let sub;
   if (isRoot) sub = `${TYPES[m.type].label}${m.era ? ' · ' + m.era : ''}`;
-  else if (p.basis) sub = `in ${L.basisUsers.get(id).size} Schritten`;
+  else if (p.basis) sub = `für ${L.basisUsers.get(id).size}`;
   else if (S.mode === 'needs' && m.type === 'tool' && inputsOf(m).length) sub = 'Werkzeug · eigener Baum';
   else sub = `${TYPES[m.type].label}${kc ? ` · ${S.mode === 'needs' ? 'aus' : 'für'} ${kc}` : ''}`;
   const open = S.tour ? false : S.open.has(id);
@@ -248,6 +291,7 @@ function draw({ initial = false, from = null } = {}) {
   if (!S.tour) for (const o of [...S.open]) if (!L.pos.has(o)) S.open.delete(o);
   const n = BY_ID[root];
   $('#tname').textContent = n.name;
+  fitText($('.bar'));
   $('#ttype').textContent = mode === 'needs' ? `${ancestors(root).size} Bausteine · Stufe ${tier(root)}` : `führt zu ${descendants(root).size} Dingen`;
   $('#mode').dataset.m = mode;
   world.style.width = L.W + 'px'; world.style.height = L.H + 'px';
@@ -507,7 +551,7 @@ function tourStep(i, first = false) {
   }
   $('#tstep').textContent = `Schritt ${t.i + 1} von ${t.chain.length}`;
   $('#tmed').innerHTML = med(id);
-  $('#tname2').textContent = n.name;
+  $('#tname2').textContent = hy(n.name);
   $('#ttext').textContent = text;
   $('#tprev').disabled = t.i === 0;
   $('#tnext').textContent = last ? '↺' : '›';
@@ -592,13 +636,13 @@ vp.addEventListener('wheel', e => {
 }, { passive: false });
 
 // ---------------------------------------------------------------- Detailblatt
-const chip = id => `<button class="chip" data-go="${id}">${med(id, 'xs')}${esc(BY_ID[id].name)}</button>`;
+const chip = id => `<button class="chip" data-go="${id}">${med(id, 'xs')}<span>${esc(hy(BY_ID[id].name))}</span></button>`;
 function openSheet(id) {
   const n = BY_ID[id], t = TYPES[n.type], used = USED_BY[id] || [];
   const locked = n.safety === 1;
   $('#sheetbody').innerHTML = `
     <div class="dhead">${med(id, 'big')}
-      <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(n.name)}</h3></div></div>
+      <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(hy(n.name))}</h3></div></div>
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     <p class="desc">${esc(n.desc || '')}</p>
     ${n.auto ? `<span class="autonote">${n.checked ? 'Automatisch erstellt · unabhängig nachgeprüft' : 'Automatisch erstellt · Nachprüfung ausstehend'}</span>` : ''}
