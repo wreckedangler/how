@@ -79,6 +79,30 @@ function renderHero() {
   $('#heroviz').onclick = () => go('glas', 'needs');
 }
 
+// Periodensystem: nach Kategorie gruppiert (oder nach Art, falls keine Kategorien vorhanden)
+const CAT_ORDER = ['Lebensmittel','Elektronik','Energie','Transport','Bau','Metall','Chemie','Kunststoff','Textil','Medizin','Kommunikation','Werkstatt','Landwirtschaft','Urtechnik','Alltag'];
+let CAT = 'Alle';
+const tile = (n, k) => `<button class="el ${n.type === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${col(n.id)};animation-delay:${Math.min(500, k * 10)}ms">
+  <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${sym(n.id)}</em><span>${esc(hy(n.name))}</span></button>`;
+function renderTable(cat) {
+  CAT = cat;
+  const hasCat = NODES.some(n => n.category);
+  const sortT = (a, b) => tier(a.id) - tier(b.id) || a.name.localeCompare(b.name);
+  let groups;
+  if (!hasCat) groups = Object.entries(TYPES).map(([t, info]) => [PLURAL[t], info.color, NODES.filter(n => n.type === t)]);
+  else if (cat === 'Alle') groups = CAT_ORDER.map(c => [c, null, NODES.filter(n => n.category === c)]);
+  else groups = Object.entries(TYPES).map(([t, info]) => [PLURAL[t], info.color, NODES.filter(n => n.category === cat && n.type === t)]);
+  const cats = hasCat ? CAT_ORDER.filter(c => NODES.some(n => n.category === c)) : [];
+  $('#cats').innerHTML = cats.length ? ['Alle', ...cats].map(c => `<button class="cat ${c === cat ? 'on' : ''}" data-cat="${c}">${c}<span>${c === 'Alle' ? NODES.length : NODES.filter(n => n.category === c).length}</span></button>`).join('') : '';
+  $('#cats').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { renderTable(b.dataset.cat); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
+  let k = 0;
+  $('#bytype').innerHTML = groups.filter(g => g[2].length).map(([label, color, list]) => `
+    <div class="tsec">${color ? `<span class="tdot" style="--c:${color}"></span>` : ''}${label}<span class="n">${list.length}</span></div>
+    <div class="ptable">${list.sort(sortT).map(n => tile(n, k++)).join('')}</div>`).join('');
+  $('#bytype').querySelectorAll('[data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
+  fitText($('#bytype'));
+}
+
 function renderHome() {
   renderHero();
   $('#featured').innerHTML = FEATURED.map((id, i) => {
@@ -88,13 +112,7 @@ function renderHome() {
       <span class="fsym ${isLong(id) ? 'long' : ''}">${sym(id)}</span><b>${esc(n.name)}</b><small>${a} Bausteine · Stufe ${tier(id)}</small></button>`;
   }).join('');
   $('#total').textContent = `${NODES.length} Dinge`;
-  let k = 0;
-  $('#bytype').innerHTML = Object.entries(TYPES).map(([t, info]) => {
-    const list = NODES.filter(n => n.type === t).sort((a, b) => tier(a.id) - tier(b.id) || a.name.localeCompare(b.name));
-    return `<div class="tsec"><span class="tdot" style="--c:${info.color}"></span>${PLURAL[t]}<span class="n">${list.length}</span></div>
-      <div class="ptable">${list.map(n => `<button class="el ${t === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${info.color};animation-delay:${Math.min(600, (k++) * 12)}ms">
-        <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${sym(n.id)}</em><span>${esc(hy(n.name))}</span></button>`).join('')}</div>`;
-  }).join('');
+  renderTable('Alle');
   document.querySelectorAll('#home [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
   const q = $('#q');
   q.oninput = () => {
