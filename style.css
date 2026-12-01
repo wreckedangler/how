@@ -240,3 +240,4 @@ svg { display: block; }
 .el span.wrap { text-align: center; font-size: 9.5px; line-height: 1.1; }
 .res b.wrap { line-height: 1.2; }
 .card small.wrap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+.autonote { display: inline-block; margin-top: 6px; font-size: 11.5px; color: var(--ink3); letter-spacing: .01em; }

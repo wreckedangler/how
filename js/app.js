@@ -1,4 +1,6 @@
-import { NODES, BY_ID, TYPES, inputsOf, USED_BY, FEATURED, SYM, PLURAL } from '../data/graph.js';
+import { NODES, BY_ID, TYPES, inputsOf, USED_BY, FEATURED, SYM, PLURAL, load } from './store.js';
+
+await load();
 
 const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -97,7 +99,7 @@ function renderHome() {
   const q = $('#q');
   q.oninput = () => {
     const s = q.value.trim().toLowerCase();
-    const hits = s ? NODES.filter(n => n.name.toLowerCase().includes(s) || sym(n.id).toLowerCase() === s).slice(0, 6) : [];
+    const hits = s ? NODES.filter(n => n.name.toLowerCase().includes(s) || sym(n.id).toLowerCase() === s).slice(0, 8) : [];
     $('#results').innerHTML = hits.map((n, i) => `<button class="res" data-id="${n.id}" style="animation-delay:${i * 30}ms">${med(n.id)}<b>${esc(hy(n.name))}</b><small>${TYPES[n.type].label} · Stufe ${tier(n.id)}</small></button>`).join('');
     document.querySelectorAll('#results [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
     fitText($('#results'));
@@ -345,6 +347,7 @@ function openSheet(id) {
       <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(n.name)}</h3></div></div>
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     <p class="desc">${esc(n.desc || '')}</p>
+    ${n.auto ? '<span class="autonote">Automatisch erstellt · geprüft auf Vollständigkeit, nicht von Hand redigiert</span>' : ''}
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}
     ${locked ? `<div class="safe"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Die Herstellung zeigen wir bewusst nur in der Übersicht: welche Stoffe beteiligt sind, aber keine Mengen und keine Arbeitsschritte.</span></div>` : ''}
     ${n.needs?.length ? `<div class="dsec">Braucht</div><div class="chips">${n.needs.map(chip).join('')}</div>`
