@@ -5,6 +5,12 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const col = id => TYPES[BY_ID[id].type].color;
 const sym = id => SYM[id] || BY_ID[id].name.slice(0, 2);
 const isLong = id => sym(id).replace(/[₀-₉()]/g, '').length > 3 || sym(id).length > 4;
+const FUGEN = ['pfeife','tiegel','pumpe','pulver','schwert','faser','draht','faden','stoff','flasche','kalk','ofen','birne','säule','asche','erz','stein','hammer','wolle','sieb','eisen','stuhl','haut','kohle','sand','lauge','fett','form','balg','teig','zange'];
+const hy = name => name.split(' ').map(w => {
+  if (w.length < 10) return w;
+  const f = FUGEN.find(f => w.toLowerCase().endsWith(f) && w.length - f.length >= 4);
+  return f ? w.slice(0, w.length - f.length) + '\u00ad' + w.slice(w.length - f.length) : w;
+}).join(' ');
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function closure(id, next) {
@@ -19,6 +25,36 @@ const tier = id => id in TIER ? TIER[id] : (TIER[id] = inputsOf(BY_ID[id]).lengt
 
 const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${sym(id)}</em></span>`;
 const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+
+// ---------------------------------------------------------------- Passform: nichts darf überstehen
+// Misst jedes Kürzel und jeden Namen in seiner Kachel und verkleinert die Schrift, bis es passt.
+const FIT = [
+  ['.med em', el => el.parentElement.clientWidth * 0.8, 6],
+  ['.el em', el => el.parentElement.clientWidth - 12, 9],
+  ['.el span', el => el.clientWidth, 9, true],
+  ['.feat .fsym', el => el.parentElement.clientWidth - 28, 18],
+  ['.card b', el => el.clientWidth, 12, true],
+  ['.card small', el => el.clientWidth, 9, true],
+  ['.heroviz .node', () => 200, 10],
+  ['.res b', el => el.parentElement.clientWidth - 150, 12, true],
+];
+const textW = el => {
+  const r = document.createRange(); r.selectNodeContents(el);
+  const k = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1; // Zoom des Baums herausrechnen
+  return r.getBoundingClientRect().width / (k || 1);
+};
+function fitText(scope = document) {
+  for (const [sel, max, min, wrap] of FIT) for (const el of scope.querySelectorAll(sel)) {
+    if (!el.offsetParent && el.offsetWidth === 0) continue;
+    el.style.fontSize = ''; el.classList.remove('wrap');
+    let fs = parseFloat(getComputedStyle(el).fontSize), lim = max(el), guard = 40;
+    while (textW(el) > lim - 1 && fs > min && guard--) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    // Passt es selbst klein nicht einzeilig: zweizeilig an der Wortfuge trennen statt abschneiden
+    if (wrap && textW(el) > lim - 1) { el.style.fontSize = ''; el.classList.add('wrap'); }
+  }
+}
+window.__fitText = fitText;
 
 // ---------------------------------------------------------------- Startseite
 function renderHero() {
@@ -55,15 +91,16 @@ function renderHome() {
     const list = NODES.filter(n => n.type === t).sort((a, b) => tier(a.id) - tier(b.id) || a.name.localeCompare(b.name));
     return `<div class="tsec"><span class="tdot" style="--c:${info.color}"></span>${PLURAL[t]}<span class="n">${list.length}</span></div>
       <div class="ptable">${list.map(n => `<button class="el ${t === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${info.color};animation-delay:${Math.min(600, (k++) * 12)}ms">
-        <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${sym(n.id)}</em><span>${esc(n.name)}</span></button>`).join('')}</div>`;
+        <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${sym(n.id)}</em><span>${esc(hy(n.name))}</span></button>`).join('')}</div>`;
   }).join('');
   document.querySelectorAll('#home [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
   const q = $('#q');
   q.oninput = () => {
     const s = q.value.trim().toLowerCase();
     const hits = s ? NODES.filter(n => n.name.toLowerCase().includes(s) || sym(n.id).toLowerCase() === s).slice(0, 6) : [];
-    $('#results').innerHTML = hits.map((n, i) => `<button class="res" data-id="${n.id}" style="animation-delay:${i * 30}ms">${med(n.id)}<b>${esc(n.name)}</b><small>${TYPES[n.type].label} · Stufe ${tier(n.id)}</small></button>`).join('');
+    $('#results').innerHTML = hits.map((n, i) => `<button class="res" data-id="${n.id}" style="animation-delay:${i * 30}ms">${med(n.id)}<b>${esc(hy(n.name))}</b><small>${TYPES[n.type].label} · Stufe ${tier(n.id)}</small></button>`).join('');
     document.querySelectorAll('#results [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
+    fitText($('#results'));
   };
 }
 
@@ -187,7 +224,7 @@ function renderTree() {
     }
     const cls = ['card', m.type === 'tool' ? 'tool' : '', isRoot ? 'root' : '', p.basis ? 'basis' : ''].join(' ');
     return `<button class="${cls}" data-id="${id}" style="left:${p.x - p.w / 2}px;top:${p.y}px;--w:${p.w}px;--h:${p.h}px;--c:${col(id)};animation-delay:${p.L * 85 + (i % 6) * 22}ms">
-      ${med(id)}<span class="txt"><b>${esc(m.name)}</b><small>${esc(sub)}</small></span>${m.safety ? LOCK : ''}</button>`;
+      ${med(id)}<span class="txt"><b>${esc(hy(m.name))}</b><small>${esc(sub)}</small></span>${m.safety ? LOCK : ''}</button>`;
   });
   if (L.dockY !== null) {
     const w = Math.min(L.W - 80, phone() ? 360 : 520);
@@ -195,6 +232,7 @@ function renderTree() {
   }
   $('#cards').innerHTML = cards.join('');
   document.querySelectorAll('#cards .card').forEach(c => c.addEventListener('click', () => { if (!moved) select(c.dataset.id); }));
+  fitText($('#cards'));
 
   // Lichtpunkte auf den Verbindungen zum Ziel, sobald die Linien gezeichnet sind
   clearTimeout(partTimer);
@@ -322,6 +360,7 @@ function openSheet(id) {
   $('#sheetbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeSheet(); go(b.dataset.go, S.mode || 'needs'); });
   $('#sheetbody').querySelectorAll('[data-tree]').forEach(b => b.onclick = () => { closeSheet(); go(id, b.dataset.tree); });
   $('#scrim').classList.remove('hidden');
+  fitText($('#sheetbody'));
   $('#sheet').scrollTop = 0;
   requestAnimationFrame(() => $('#sheet').classList.add('open'));
 }
@@ -343,6 +382,7 @@ function route() {
   } else {
     clearTimeout(partTimer);
     $('#tree').classList.add('hidden'); $('#home').classList.remove('hidden');
+    fitText($('#home'));
   }
 }
 $('#back').onclick = () => { closeSheet(); location.hash = ''; };
@@ -359,3 +399,4 @@ window.addEventListener('resize', () => {
 
 renderHome();
 route();
+document.fonts?.ready.then(() => fitText());
