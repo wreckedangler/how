@@ -1,7 +1,10 @@
-import { NODES, BY_ID, TYPES, inputsOf, USED_BY, FEATURED } from '../data/graph.js';
+import { NODES, BY_ID, TYPES, inputsOf, USED_BY, FEATURED, SYM, PLURAL } from '../data/graph.js';
 
 const $ = s => document.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
 const col = id => TYPES[BY_ID[id].type].color;
+const sym = id => SYM[id] || BY_ID[id].name.slice(0, 2);
+const isLong = id => sym(id).replace(/[₀-₉()]/g, '').length > 3 || sym(id).length > 4;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function closure(id, next) {
@@ -11,24 +14,55 @@ function closure(id, next) {
 }
 const ancestors = id => closure(id, x => inputsOf(BY_ID[x]));
 const descendants = id => closure(id, x => USED_BY[x] || []);
+const TIER = {};
+const tier = id => id in TIER ? TIER[id] : (TIER[id] = inputsOf(BY_ID[id]).length ? 1 + Math.max(...inputsOf(BY_ID[id]).map(tier)) : 0);
+
+const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${sym(id)}</em></span>`;
+const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 // ---------------------------------------------------------------- Startseite
+function renderHero() {
+  // Kleine Live-Szene: Sand + Pottasche + Feuer → Glas
+  const ins = [['sand', 14], ['pottasche', 62], ['feuer', 110]];
+  const gx = 250, gy = 50;
+  const paths = ins.map(([id, y]) => {
+    const x1 = 128, y1 = y + 22, x2 = gx - 4, y2 = gy + 31;
+    return { id, d: `M${x1},${y1} C${x1 + 60},${y1} ${x2 - 60},${y2} ${x2},${y2}` };
+  });
+  $('#heroviz').innerHTML = `<div class="stage">
+    <svg viewBox="0 0 340 168" width="340" height="168"><defs>${paths.map((p, i) => `<linearGradient id="hg${i}" x1="0" x2="1"><stop offset="0" stop-color="${col(p.id)}"/><stop offset="1" stop-color="${col('glas')}"/></linearGradient>`).join('')}</defs>
+      ${paths.map((p, i) => `<path d="${p.d}" stroke="url(#hg${i})" opacity=".55"/>
+        <circle r="2.6" fill="${col(p.id)}"><animateMotion dur="2.4s" begin="${i * .5}s" repeatCount="indefinite" path="${p.d}"/></circle>
+        <circle r="2" fill="${col(p.id)}" opacity=".6"><animateMotion dur="2.4s" begin="${i * .5 + 1.2}s" repeatCount="indefinite" path="${p.d}"/></circle>`).join('')}
+    </svg>
+    ${ins.map(([id, y], i) => `<div class="node" style="left:24px;top:${y}px;animation-delay:${i * 90}ms">${med(id)}${esc(BY_ID[id].name)}</div>`).join('')}
+    <div class="node goal" style="left:${gx}px;top:${gy - 12}px;animation-delay:320ms">${med('glas', 'big')}Glas</div>
+  </div><span class="cap">Live · tippen</span>`;
+  $('#heroviz').onclick = () => go('glas', 'needs');
+}
+
 function renderHome() {
+  renderHero();
   $('#featured').innerHTML = FEATURED.map((id, i) => {
     const n = BY_ID[id], a = ancestors(id).size;
-    return `<button class="tile" data-id="${id}" style="--c:${col(id)};animation-delay:${i * 45}ms">
-      <span class="ico">${n.icon}</span><b>${esc(n.name)}</b><small>${a} Bausteine bis zum Rohstoff</small><span class="bar1"></span></button>`;
+    return `<button class="feat" data-id="${id}" style="--c:${col(id)};animation-delay:${i * 50}ms">
+      <span class="top"><span>${String(tier(id)).padStart(2, '0')}</span><span>${TYPES[n.type].label}</span></span>
+      <span class="fsym ${isLong(id) ? 'long' : ''}">${sym(id)}</span><b>${esc(n.name)}</b><small>${a} Bausteine · Stufe ${tier(id)}</small></button>`;
   }).join('');
-  $('#bytype').innerHTML = Object.entries(TYPES).map(([t, info]) => `
-    <div class="tsec"><span class="tdot" style="--c:${info.color}"></span>${info.label}</div>
-    <div class="chips">${NODES.filter(n => n.type === t).map(n => `<button class="chip ${t === 'tool' ? 'tool' : ''}" data-id="${n.id}"><i>${n.icon}</i>${esc(n.name)}</button>`).join('')}</div>`).join('');
+  $('#total').textContent = `${NODES.length} Dinge`;
+  let k = 0;
+  $('#bytype').innerHTML = Object.entries(TYPES).map(([t, info]) => {
+    const list = NODES.filter(n => n.type === t).sort((a, b) => tier(a.id) - tier(b.id) || a.name.localeCompare(b.name));
+    return `<div class="tsec"><span class="tdot" style="--c:${info.color}"></span>${PLURAL[t]}<span class="n">${list.length}</span></div>
+      <div class="ptable">${list.map(n => `<button class="el ${t === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${info.color};animation-delay:${Math.min(600, (k++) * 12)}ms">
+        <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${sym(n.id)}</em><span>${esc(n.name)}</span></button>`).join('')}</div>`;
+  }).join('');
   document.querySelectorAll('#home [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
   const q = $('#q');
   q.oninput = () => {
     const s = q.value.trim().toLowerCase();
-    const hits = s ? NODES.filter(n => n.name.toLowerCase().includes(s)).slice(0, 6) : [];
-    $('#results').innerHTML = hits.map(n => `<button class="res" data-id="${n.id}"><span style="font-size:22px">${n.icon}</span><b>${esc(n.name)}</b>
-      <small style="color:var(--ink3)">${TYPES[n.type].label}</small><span class="tdot" style="--c:${col(n.id)}"></span></button>`).join('');
+    const hits = s ? NODES.filter(n => n.name.toLowerCase().includes(s) || sym(n.id).toLowerCase() === s).slice(0, 6) : [];
+    $('#results').innerHTML = hits.map((n, i) => `<button class="res" data-id="${n.id}" style="animation-delay:${i * 30}ms">${med(n.id)}<b>${esc(n.name)}</b><small>${TYPES[n.type].label} · Stufe ${tier(n.id)}</small></button>`).join('');
     document.querySelectorAll('#results [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
   };
 }
@@ -36,26 +70,36 @@ function renderHome() {
 // ---------------------------------------------------------------- Layout
 const phone = () => innerWidth < 640;
 const DIM = () => phone()
-  ? { cw: 156, ch: 58, rw: 236, rh: 80, gx: 12, gy: 74, rowgap: 14, per: 4 }
-  : { cw: 178, ch: 62, rw: 260, rh: 86, gx: 16, gy: 84, rowgap: 16, per: 6 };
+  ? { cw: 146, ch: 58, rw: 250, rh: 90, bw: 116, bh: 42, gx: 10, gy: 76, rowgap: 12, per: 3, bper: 3 }
+  : { cw: 184, ch: 64, rw: 280, rh: 96, bw: 128, bh: 44, gx: 18, gy: 90, rowgap: 18, per: 6, bper: 6 };
 
 function layout(root, mode) {
   const kids = id => (mode === 'needs' ? inputsOf(BY_ID[id]) : USED_BY[id] || []);
-  // Längster Pfad = Ebene. Gemeinsam genutzte Dinge landen so auf ihrer tiefsten Ebene.
+  // Grundstoffe, die fast überall gebraucht werden, kommen in eine eigene Leiste statt in Dutzende Linien
+  const all = closure(root, kids);
+  const pc = new Map();
+  for (const u of [root, ...all]) for (const c of kids(u)) pc.set(c, (pc.get(c) || 0) + 1);
+  const basis = new Set();
+  if (mode === 'needs' && all.size > 14)
+    for (const id of all) if (['raw', 'energy'].includes(BY_ID[id].type) && pc.get(id) >= 3) basis.add(id);
+  const kidsB = id => kids(id).filter(c => !basis.has(c));
+
   const depth = new Map([[root, 0]]), q = [root];
   while (q.length) {
     const u = q.shift();
-    for (const c of kids(u)) {
+    for (const c of kidsB(u)) {
       const d = depth.get(u) + 1;
       if (!depth.has(c) || depth.get(c) < d) { depth.set(c, d); q.push(c); }
     }
   }
-  const parents = new Map();
-  const edges = [];
-  for (const u of depth.keys()) for (const c of kids(u)) {
-    (parents.get(c) || parents.set(c, []).get(c)).push(u);
-    const isTool = mode === 'needs' ? (BY_ID[u].tools || []).includes(c) : (BY_ID[c].tools || []).includes(u);
-    edges.push({ from: c, to: u, tool: isTool });
+  const parents = new Map(), edges = [], basisUsers = new Map([...basis].map(b => [b, new Set()]));
+  for (const u of depth.keys()) {
+    for (const c of kids(u)) if (basis.has(c)) basisUsers.get(c).add(u);
+    for (const c of kidsB(u)) {
+      (parents.get(c) || parents.set(c, []).get(c)).push(u);
+      const isTool = mode === 'needs' ? (BY_ID[u].tools || []).includes(c) : (BY_ID[c].tools || []).includes(u);
+      edges.push({ from: c, to: u, tool: isTool });
+    }
   }
   const layers = [];
   for (const [id, d] of depth) (layers[d] ||= []).push(id);
@@ -64,7 +108,6 @@ function layout(root, mode) {
   let y = 0;
   layers.forEach((ids, L) => {
     if (L === 0) { pos.set(root, { x: 0, y: 0, w: D.rw, h: D.rh, L }); y = D.rh + D.gy; return; }
-    // Reihenfolge nach Schwerpunkt der Eltern (weniger Kreuzungen)
     const bary = id => { const ps = parents.get(id) || []; return ps.reduce((a, p) => a + (pos.get(p)?.x ?? 0), 0) / Math.max(1, ps.length); };
     ids.sort((a, b) => bary(a) - bary(b) || BY_ID[a].type.localeCompare(BY_ID[b].type));
     for (let r = 0; r * D.per < ids.length; r++) {
@@ -73,97 +116,150 @@ function layout(root, mode) {
       y += D.ch + ((r + 1) * D.per < ids.length ? D.rowgap : D.gy);
     }
   });
-  // Normalisieren
+  let dockY = null;
+  if (basis.size) {
+    dockY = y - D.gy + 46;
+    y = dockY + 30;
+    const ids = [...basis].sort((a, b) => basisUsers.get(b).size - basisUsers.get(a).size);
+    for (let r = 0; r * D.bper < ids.length; r++) {
+      const row = ids.slice(r * D.bper, (r + 1) * D.bper);
+      row.forEach((id, j) => pos.set(id, { x: (j - (row.length - 1) / 2) * (D.bw + 10), y, w: D.bw, h: D.bh, L: layers.length, basis: true }));
+      y += D.bh + 10;
+    }
+  }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const p of pos.values()) { minX = Math.min(minX, p.x - p.w / 2); maxX = Math.max(maxX, p.x + p.w / 2); maxY = Math.max(maxY, p.y + p.h); }
-  const pad = 40;
-  for (const p of pos.values()) { p.x += -minX + pad; p.y += pad; }
-  return { pos, edges, W: maxX - minX + pad * 2, H: maxY + pad * 2, layers: layers.length };
+  const pad = 40, top = phone() ? 128 : 140;
+  for (const p of pos.values()) { p.x += -minX + pad; p.y += top; }
+  return { pos, edges, basis, basisUsers, dockY: dockY === null ? null : dockY + top, W: maxX - minX + pad * 2, H: maxY + top + 90 };
 }
 
 // ---------------------------------------------------------------- Baum zeichnen
 const S = { root: null, mode: 'needs', L: null, scale: 1, tx: 0, ty: 0, sel: null };
 const world = $('#world'), vp = $('#viewport');
 const apply = () => { world.style.transform = `translate(${S.tx}px,${S.ty}px) scale(${S.scale})`; };
+let partTimer = 0;
+
+function edgeGeom(e) {
+  const a = S.L.pos.get(e.from), b = S.L.pos.get(e.to);
+  const x1 = a.x, y1 = a.y, x2 = b.x, y2 = b.y + b.h;
+  const k = Math.max(30, (y1 - y2) * 0.5);
+  return { x1, y1, x2, y2, d: `M${x1},${y1} C${x1},${y1 - k} ${x2},${y2 + k} ${x2},${y2}` };
+}
 
 function renderTree() {
   const { root, mode } = S;
   const L = S.L = layout(root, mode);
   const n = BY_ID[root];
   $('#tname').textContent = n.name;
-  $('#ttype').textContent = mode === 'needs' ? `${ancestors(root).size} Dinge nötig` : `${descendants(root).size} Dinge entstehen daraus`;
-  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('#ttype').textContent = mode === 'needs' ? `${ancestors(root).size} Bausteine · Stufe ${tier(root)}` : `führt zu ${descendants(root).size} Dingen`;
+  $('#mode').dataset.m = mode;
   world.style.width = L.W + 'px'; world.style.height = L.H + 'px';
   const svg = $('#edges');
   svg.setAttribute('width', L.W); svg.setAttribute('height', L.H);
   svg.classList.remove('focus');
 
-  // Verbindungen: vom Bestandteil (unten) zum Ergebnis (oben)
-  svg.innerHTML = L.edges.map((e, i) => {
-    const a = L.pos.get(e.from), b = L.pos.get(e.to);
-    const x1 = a.x, y1 = a.y, x2 = b.x, y2 = b.y + b.h;
-    const k = Math.max(30, (y1 - y2) * 0.5);
-    const d = `M${x1},${y1} C${x1},${y1 - k} ${x2},${y2 + k} ${x2},${y2}`;
-    const c = col(mode === 'needs' ? e.from : e.to);
-    const delay = (a.L * 90 + 120) + 'ms';
-    const rootEdge = e.to === root;
-    return `<path class="base draw ${e.tool ? 'tool' : ''}" data-i="${i}" d="${d}" stroke="${c}" style="animation-delay:${delay}"></path>
-      <path class="flow ${rootEdge ? 'on' : ''}" data-i="${i}" d="${d}" stroke="${c}"></path>`;
-  }).join('');
-  svg.querySelectorAll('path.draw').forEach(p => {
-    const len = p.getTotalLength(); p.style.setProperty('--len', len);
-    if (p.classList.contains('tool')) { p.addEventListener('animationend', () => { p.classList.remove('draw'); p.style.strokeDasharray = ''; }, { once: true }); }
+  const grads = [], halos = [], lines = [], nubs = [];
+  L.edges.forEach((e, i) => {
+    const g = edgeGeom(e), a = L.pos.get(e.from);
+    const ca = col(e.from), cb = col(e.to);
+    grads.push(`<linearGradient id="g${i}" gradientUnits="userSpaceOnUse" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"><stop offset="0" stop-color="${ca}"/><stop offset="1" stop-color="${cb}"/></linearGradient>`);
+    const delay = a.L * 85 + 140;
+    halos.push(`<path class="halo" data-i="${i}" d="${g.d}" stroke="url(#g${i})"/>`);
+    lines.push(`<path class="e draw ${e.tool ? 'tool' : ''}" data-i="${i}" d="${g.d}" stroke="url(#g${i})" style="animation-delay:${delay}ms"/>`);
+    nubs.push(`<circle class="nub" data-i="${i}" cx="${g.x1}" cy="${g.y1}" r="2.8" stroke="${ca}" style="animation-delay:${delay}ms"/>
+      <circle class="nub" data-i="${i}" cx="${g.x2}" cy="${g.y2}" r="2.8" stroke="${cb}" style="animation-delay:${delay + 700}ms"/>`);
+  });
+  svg.innerHTML = `<defs>${grads.join('')}</defs><g>${halos.join('')}</g><g>${lines.join('')}</g><g>${nubs.join('')}</g><g id="parts"></g>`;
+  svg.querySelectorAll('path.e.draw').forEach(p => {
+    p.style.setProperty('--len', Math.ceil(p.getTotalLength()) + 1);
+    p.addEventListener('animationend', () => p.classList.remove('draw'), { once: true });
   });
 
-  // Karten
-  $('#cards').innerHTML = [...L.pos.entries()].map(([id, p], i) => {
+  const cards = [...L.pos.entries()].map(([id, p], i) => {
     const m = BY_ID[id], isRoot = id === root;
-    const cnt = mode === 'needs' ? inputsOf(m).length : (USED_BY[id] || []).length;
-    const sub = isRoot ? (m.era || TYPES[m.type].label)
-      : `${TYPES[m.type].label}${cnt ? ` · ${mode === 'needs' ? 'braucht' : 'für'} ${cnt}` : ''}`;
-    return `<button class="card ${m.type === 'tool' ? 'tool' : ''} ${isRoot ? 'root' : ''} ${m.safety ? 'safe1' : ''}" data-id="${id}"
-      style="left:${p.x - p.w / 2}px;top:${p.y}px;--w:${p.w}px;--h:${p.h}px;--c:${col(id)};animation-delay:${p.L * 90 + (i % 6) * 25}ms">
-      <span class="ico">${m.icon}</span><span class="txt"><b>${esc(m.name)}</b><small>${esc(sub)}</small></span>${m.safety ? '<span class="lock">🔒</span>' : ''}</button>`;
-  }).join('');
-  document.querySelectorAll('#cards .card').forEach(c => {
-    c.addEventListener('click', () => { if (!moved) select(c.dataset.id); });
+    let sub;
+    if (isRoot) sub = `${TYPES[m.type].label}${m.era ? ' · ' + m.era : ''}`;
+    else if (p.basis) sub = `in ${L.basisUsers.get(id).size} Schritten`;
+    else {
+      const cnt = mode === 'needs' ? inputsOf(m).length : (USED_BY[id] || []).length;
+      sub = `${TYPES[m.type].label}${cnt ? ` · ${mode === 'needs' ? 'aus' : 'für'} ${cnt}` : ''}`;
+    }
+    const cls = ['card', m.type === 'tool' ? 'tool' : '', isRoot ? 'root' : '', p.basis ? 'basis' : ''].join(' ');
+    return `<button class="${cls}" data-id="${id}" style="left:${p.x - p.w / 2}px;top:${p.y}px;--w:${p.w}px;--h:${p.h}px;--c:${col(id)};animation-delay:${p.L * 85 + (i % 6) * 22}ms">
+      ${med(id)}<span class="txt"><b>${esc(m.name)}</b><small>${esc(sub)}</small></span>${m.safety ? LOCK : ''}</button>`;
   });
+  if (L.dockY !== null) {
+    const w = Math.min(L.W - 80, phone() ? 360 : 520);
+    cards.push(`<div class="docklabel" style="left:${(L.W - w) / 2}px;top:${L.dockY}px;width:${w}px;animation-delay:${L.pos.size * 10 + 300}ms">Grundstoffe · fast überall dabei</div>`);
+  }
+  $('#cards').innerHTML = cards.join('');
+  document.querySelectorAll('#cards .card').forEach(c => c.addEventListener('click', () => { if (!moved) select(c.dataset.id); }));
+
+  // Lichtpunkte auf den Verbindungen zum Ziel, sobald die Linien gezeichnet sind
+  clearTimeout(partTimer);
+  partTimer = setTimeout(() => particles(rootEdges()), 1100);
   home();
 }
+const rootEdges = () => S.L.edges.map((e, i) => (S.mode === 'needs' ? e.to : e.from) === S.root ? i : -1).filter(i => i >= 0);
 
-// Startansicht: Ziel oben zentriert, gut lesbar
+function particles(idx) {
+  const g = $('#parts'); if (!g) return;
+  g.innerHTML = '';
+  idx.forEach((i, k) => {
+    const e = S.L.edges[i], { d } = edgeGeom(e);
+    const reverse = S.mode === 'leads';
+    for (let j = 0; j < 2; j++) {
+      const c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('r', j ? 1.9 : 2.7); c.setAttribute('fill', col(reverse ? e.to : e.from)); c.setAttribute('class', 'p');
+      const am = document.createElementNS(SVGNS, 'animateMotion');
+      am.setAttribute('dur', '2.6s'); am.setAttribute('repeatCount', 'indefinite'); am.setAttribute('path', d);
+      am.setAttribute('begin', `${((k * 0.37 + j * 1.3) % 2.6).toFixed(2)}s`);
+      if (reverse) { am.setAttribute('keyPoints', '1;0'); am.setAttribute('keyTimes', '0;1'); am.setAttribute('calcMode', 'linear'); }
+      c.appendChild(am); g.appendChild(c);
+    }
+  });
+}
+
 function home() {
   const r = vp.getBoundingClientRect(), p = S.L.pos.get(S.root);
-  S.scale = phone() ? 0.86 : 1;
-  S.tx = r.width / 2 - p.x * S.scale; S.ty = 18 - (p.y - 40) * S.scale;
+  S.scale = phone() ? Math.min(0.9, (innerWidth - 8) / (3 * 156)) : 1;
+  S.tx = r.width / 2 - p.x * S.scale;
+  S.ty = (phone() ? 120 : 132) - p.y * S.scale;
   apply();
 }
 function fit() {
   const r = vp.getBoundingClientRect();
-  S.scale = Math.min(1, (r.width - 16) / S.L.W, (r.height - 16) / S.L.H);
-  S.tx = (r.width - S.L.W * S.scale) / 2; S.ty = Math.max(8, (r.height - S.L.H * S.scale) / 2);
-  world.style.transition = 'transform .45s cubic-bezier(.2,.9,.3,1)'; apply();
-  setTimeout(() => (world.style.transition = ''), 460);
+  const topPad = 120, botPad = 60;
+  S.scale = Math.min(1, (r.width - 16) / S.L.W, (r.height - topPad - botPad) / (S.L.H - 100));
+  S.tx = (r.width - S.L.W * S.scale) / 2;
+  S.ty = topPad - (S.L.pos.get(S.root).y - 10) * S.scale;
+  world.style.transition = 'transform .6s cubic-bezier(.2,.9,.25,1)'; apply();
+  setTimeout(() => (world.style.transition = ''), 620);
 }
 
 function select(id) {
   S.sel = id;
   const svg = $('#edges');
   svg.classList.add('focus');
-  const linked = new Set([id]);
+  const linked = new Set([id]), hlIdx = [];
+  if (S.L.basis.has(id)) for (const u of S.L.basisUsers.get(id)) linked.add(u);
   S.L.edges.forEach((e, i) => {
     const on = e.from === id || e.to === id;
-    if (on) { linked.add(e.from); linked.add(e.to); }
+    if (on) { linked.add(e.from); linked.add(e.to); hlIdx.push(i); }
     svg.querySelectorAll(`[data-i="${i}"]`).forEach(p => p.classList.toggle('hl', on));
   });
   document.querySelectorAll('#cards .card').forEach(c => { c.classList.toggle('dim', !linked.has(c.dataset.id)); c.classList.toggle('hl', c.dataset.id === id); });
+  particles(hlIdx);
   openSheet(id);
 }
 function clearSel() {
+  if (!S.sel) return;
   S.sel = null;
   $('#edges').classList.remove('focus');
   document.querySelectorAll('#edges .hl').forEach(p => p.classList.remove('hl'));
   document.querySelectorAll('#cards .card').forEach(c => c.classList.remove('dim', 'hl'));
+  if (S.L) particles(rootEdges());
 }
 
 // ---------------------------------------------------------------- Verschieben & Zoomen
@@ -202,19 +298,21 @@ vp.addEventListener('wheel', e => {
 }, { passive: false });
 
 // ---------------------------------------------------------------- Detailblatt
-const chip = id => { const m = BY_ID[id]; return `<button class="chip ${m.type === 'tool' ? 'tool' : ''}" data-go="${id}"><span class="tdot" style="--c:${col(id)}"></span><i>${m.icon}</i>${esc(m.name)}</button>`; };
+const chip = id => `<button class="chip" data-go="${id}">${med(id, 'xs')}${esc(BY_ID[id].name)}</button>`;
 function openSheet(id) {
   const n = BY_ID[id], t = TYPES[n.type], used = USED_BY[id] || [];
   const locked = n.safety === 1;
   $('#sheetbody').innerHTML = `
-    <div class="dhead" style="--c:${t.color}"><span class="ico">${n.icon}</span>
-      <div><h3>${esc(n.name)}</h3><span class="pill"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">· ${esc(n.era)}</span>` : ''}</span></div></div>
+    <div class="dhead">${med(id, 'big')}
+      <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(n.name)}</h3></div></div>
+    <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     <p class="desc">${esc(n.desc || '')}</p>
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}
-    ${locked ? `<div class="safe">🔒 Die Herstellung zeigen wir bewusst nur in der Übersicht: welche Stoffe beteiligt sind, aber keine Mengen und keine Arbeitsschritte.</div>` : ''}
-    ${n.needs?.length ? `<div class="dsec">Braucht</div><div class="chips">${n.needs.map(chip).join('')}</div>` : (n.type === 'raw' ? '<div class="dsec">Herkunft</div><p class="desc" style="margin:0">Rohstoff aus der Natur, er wird gefunden, abgebaut oder geerntet.</p>' : '')}
+    ${locked ? `<div class="safe"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Die Herstellung zeigen wir bewusst nur in der Übersicht: welche Stoffe beteiligt sind, aber keine Mengen und keine Arbeitsschritte.</span></div>` : ''}
+    ${n.needs?.length ? `<div class="dsec">Braucht</div><div class="chips">${n.needs.map(chip).join('')}</div>`
+      : (n.type === 'raw' ? '<div class="dsec">Herkunft</div><p class="desc" style="margin:0">Rohstoff aus der Natur: gefunden, abgebaut oder geerntet. Hier beginnt jede Kette.</p>' : '')}
     ${n.tools?.length ? `<div class="dsec">Mit Werkzeug</div><div class="chips">${n.tools.map(chip).join('')}</div>` : ''}
-    ${!locked && n.cond?.length ? `<div class="dsec">Bedingungen</div><div class="conds">${n.cond.map(c => `<span class="cond">🌡 ${esc(c)}</span>`).join('')}</div>` : ''}
+    ${!locked && n.cond?.length ? `<div class="dsec">Bedingungen</div><div class="conds">${n.cond.map(c => `<span class="cond">${esc(c)}</span>`).join('')}</div>` : ''}
     ${!locked && n.steps?.length ? `<div class="dsec">So entsteht es</div><ol class="steps">${n.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${used.length ? `<div class="dsec">Wird gebraucht für</div><div class="chips">${used.map(chip).join('')}</div>` : ''}
     <div class="actions">
@@ -229,7 +327,6 @@ function openSheet(id) {
 }
 function closeSheet() { $('#sheet').classList.remove('open'); $('#scrim').classList.add('hidden'); clearSel(); }
 $('#scrim').onclick = closeSheet;
-// Blatt nach unten wischen schliesst es
 let sy0 = null;
 $('#sheet').addEventListener('touchstart', e => { sy0 = $('#sheet').scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
 $('#sheet').addEventListener('touchmove', e => { if (sy0 !== null && e.touches[0].clientY - sy0 > 70) { sy0 = null; closeSheet(); } }, { passive: true });
@@ -244,6 +341,7 @@ function route() {
     S.root = id; S.mode = mode === 'leads' ? 'leads' : 'needs';
     renderTree();
   } else {
+    clearTimeout(partTimer);
     $('#tree').classList.add('hidden'); $('#home').classList.remove('hidden');
   }
 }
@@ -254,7 +352,7 @@ $('#legend').innerHTML = Object.values(TYPES).map(t => `<span><span class="tdot"
 window.addEventListener('hashchange', route);
 let lastW = innerWidth;
 window.addEventListener('resize', () => {
-  if (Math.abs(innerWidth - lastW) < 40) return; // Adressleiste etc. ignorieren
+  if (Math.abs(innerWidth - lastW) < 40) return;
   lastW = innerWidth;
   if (S.root && !$('#tree').classList.contains('hidden')) renderTree();
 });

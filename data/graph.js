@@ -4,11 +4,11 @@
 // Typen: raw (Rohstoff), energy (Energie), tool (Werkzeug), material (Zwischenprodukt), product (Endprodukt)
 
 export const TYPES = {
-  raw: { label: 'Rohstoff', color: '#6f8f5e' },
-  energy: { label: 'Energie', color: '#c4663f' },
-  tool: { label: 'Werkzeug', color: '#4f6f8f' },
-  material: { label: 'Material', color: '#b5832f' },
-  product: { label: 'Produkt', color: '#6b5ca5' },
+  raw: { label: 'Rohstoff', color: '#5b8a5f' },
+  energy: { label: 'Energie', color: '#d2653a' },
+  tool: { label: 'Werkzeug', color: '#43668f' },
+  material: { label: 'Material', color: '#b8892c' },
+  product: { label: 'Produkt', color: '#6a55b4' },
 };
 
 export const NODES = [
@@ -162,3 +162,18 @@ export const inputsOf = n => [...(n.needs || []), ...(n.tools || [])];
 export const USED_BY = {};
 for (const n of NODES) for (const i of inputsOf(n)) (USED_BY[i] ||= []).push(n.id);
 export const FEATURED = ['gluehbirne', 'glas', 'seife', 'bronze', 'stahl', 'papier', 'brot', 'batterie', 'linse', 'schwarzpulver'];
+
+// Element-Symbole («Periodensystem der Dinge»): Formeln wo sinnvoll, sonst Kürzel
+export const SYM = {
+  holz:'Hz', feuerstein:'Fs', pyrit:'FeS₂', ton:'Tn', sand:'SiO₂', kalkstein:'CaCO₃', wasser:'H₂O', malachit:'Ma',
+  kassiterit:'SnO₂', haematit:'Fe₂O₃', galmei:'ZnCO₃', flachs:'Fl', baumwolle:'Bw', fett:'Ft', tierhaut:'Th',
+  getreide:'Gt', salz:'NaCl', schwefel:'S', salpeter:'KNO₃', feuer:'Fr',
+  steinhammer:'Sh', brennofen:'Bo', blasebalg:'Bb', tiegel:'Tg', gussform:'Gf', rennofen:'Ro', amboss:'Am',
+  muehle:'Mü', spindel:'Sp', webstuhl:'Ws', schoepfsieb:'Ss', glaspfeife:'Gp', zieheisen:'Ze', vakuumpumpe:'Vp',
+  holzkohle:'C', asche:'Ah', pottasche:'K₂CO₃', topf:'Tp', ziegel:'Zg', leder:'Le', branntkalk:'CaO',
+  loeschkalk:'Ca(OH)₂', lauge:'KOH', kupfer:'Cu', zinn:'Sn', zink:'Zn', bronze:'CuSn', eisen:'Fe', stahl:'FeC',
+  glas:'Gl', mehl:'Me', sauerteig:'St', faden:'Fd', stoff:'Sf', kupferdraht:'Cd', kohlefaden:'Kf',
+  seife:'Se', moertel:'Mö', brot:'Br', papier:'Pa', linse:'Li', glasflasche:'Fa', schwert:'Sw', batterie:'Vs',
+  gluehbirne:'Gb', schwarzpulver:'Pv',
+};
+export const PLURAL = { raw: 'Rohstoffe', energy: 'Energie', tool: 'Werkzeuge', material: 'Materialien', product: 'Produkte' };

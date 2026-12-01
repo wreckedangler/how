@@ -3,54 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f6f3ec">
+  <meta name="theme-color" content="#f4f1ea">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ursprung">
   <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='16' fill='%23e8d9b0' text-anchor='middle'%3EUr%3C/text%3E%3C/svg%3E">
   <title>Ursprung – woraus alles gemacht ist</title>
 </head>
 <body>
   <!-- Startseite -->
   <main id="home" class="view">
     <header class="hero">
-      <p class="kicker">Ursprung</p>
-      <h1>Woraus ist das<br>gemacht?</h1>
-      <p class="lead">Tippe auf ein Ding und sieh, was es braucht – bis zurück zum Rohstoff.</p>
-      <div class="search">
-        <span class="sicon">⌕</span>
-        <input id="q" type="search" placeholder="Glas, Seife, Stahl …" autocomplete="off">
-      </div>
+      <div class="brand"><span class="mark">Ur</span><span>Ursprung</span><span class="ver">Periodensystem der Dinge</span></div>
+      <h1>Woraus ist das <em>gemacht?</em></h1>
+      <p class="lead">Jedes Ding hat eine Herkunft. Tippe darauf und folge ihr Stufe für Stufe zurück bis zum Rohstoff.</p>
+      <button id="heroviz" class="heroviz" aria-label="Beispiel: Glas"></button>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="q" type="search" placeholder="Suche: Glas, Seife, Stahl …" autocomplete="off">
+      </label>
       <div id="results" class="results"></div>
     </header>
+
     <section>
-      <h2 class="sec">Entdecken</h2>
-      <div id="featured" class="tiles"></div>
+      <div class="sechead"><h2>Entdecken</h2><span>Wische →</span></div>
+      <div id="featured" class="featured"></div>
     </section>
+
     <section>
-      <h2 class="sec">Alles nach Art</h2>
+      <div class="sechead"><h2>Periodensystem der Dinge</h2><span id="total"></span></div>
+      <p class="hint">Die kleine Zahl oben links ist die <b>Stufe</b>: wie viele Verarbeitungsschritte mindestens zwischen dem Ding und der Natur liegen.</p>
       <div id="bytype"></div>
     </section>
-    <footer class="foot">Entwurf · Inhalte vereinfacht · Gefährliche Verfahren nur in der Übersicht</footer>
+    <footer class="foot">Ursprung · Entwurf · Inhalte vereinfacht · Gefährliche Verfahren nur in der Übersicht</footer>
   </main>
 
   <!-- Baum -->
   <section id="tree" class="view hidden">
-    <div class="bar">
-      <button id="back" class="iconbtn" aria-label="Zurück">‹</button>
-      <div class="bartitle"><span id="ttype"></span><b id="tname"></b></div>
-      <button id="fit" class="iconbtn" aria-label="Ganzer Baum">⤢</button>
-    </div>
-    <div class="seg" id="mode">
-      <button data-m="needs" class="on">Was es braucht</button>
-      <button data-m="leads">Was daraus entsteht</button>
-    </div>
     <div id="viewport">
       <div id="world">
         <svg id="edges"></svg>
         <div id="cards"></div>
       </div>
+    </div>
+    <header class="bar">
+      <button id="back" class="iconbtn" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+      <div class="bartitle"><span id="ttype"></span><b id="tname"></b></div>
+      <button id="fit" class="iconbtn" aria-label="Ganzer Baum"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </header>
+    <div class="seg" id="mode" data-m="needs">
+      <button data-m="needs">Was es braucht</button>
+      <button data-m="leads">Was daraus entsteht</button>
     </div>
     <div class="legend" id="legend"></div>
   </section>
