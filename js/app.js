@@ -129,15 +129,27 @@ const phone = () => innerWidth < 640;
 const DIM = () => phone()
   ? { cw: 146, ch: 58, rw: 250, rh: 90, bw: 116, bh: 42, gx: 10, gy: 76, rowgap: 12, per: 3, bper: 3 }
   : { cw: 184, ch: 64, rw: 280, rh: 96, bw: 128, bh: 44, gx: 18, gy: 90, rowgap: 18, per: 6, bper: 6 };
+const kidsOf = (id, mode) => (mode === 'needs' ? inputsOf(BY_ID[id]) : USED_BY[id] || []);
 
-function layout(root, mode) {
-  const kids = id => (mode === 'needs' ? inputsOf(BY_ID[id]) : USED_BY[id] || []);
-  // Grundstoffe, die fast überall gebraucht werden, kommen in eine eigene Leiste statt in Dutzende Linien
+// Welche Kinder ein Knoten gerade zeigt: aufgeklappt (S.open) oder entlang der Reise (S.tour)
+function kidsFn() {
+  const { mode, open, tour } = S;
+  if (tour) return id => {
+    const k = tour.chain.indexOf(id);
+    if (k < 0) return [];
+    if (k === tour.i) return kidsOf(id, mode);
+    return k > 0 ? [tour.chain[k - 1]] : [];
+  };
+  return id => (open.has(id) ? kidsOf(id, mode) : []);
+}
+
+function layout(root, kids) {
   const all = closure(root, kids);
   const pc = new Map();
   for (const u of [root, ...all]) for (const c of kids(u)) pc.set(c, (pc.get(c) || 0) + 1);
+  // Grundstoffe, die fast überall gebraucht werden, kommen in eine eigene Leiste statt in Dutzende Linien
   const basis = new Set();
-  if (mode === 'needs' && all.size > 14)
+  if (S.mode === 'needs' && !S.tour && all.size > 14)
     for (const id of all) if (['raw', 'energy'].includes(BY_ID[id].type) && pc.get(id) >= 3) basis.add(id);
   const kidsB = id => kids(id).filter(c => !basis.has(c));
 
@@ -154,7 +166,7 @@ function layout(root, mode) {
     for (const c of kids(u)) if (basis.has(c)) basisUsers.get(c).add(u);
     for (const c of kidsB(u)) {
       (parents.get(c) || parents.set(c, []).get(c)).push(u);
-      const isTool = mode === 'needs' ? (BY_ID[u].tools || []).includes(c) : (BY_ID[c].tools || []).includes(u);
+      const isTool = S.mode === 'needs' ? (BY_ID[u].tools || []).includes(c) : (BY_ID[c].tools || []).includes(u);
       edges.push({ from: c, to: u, tool: isTool });
     }
   }
@@ -184,17 +196,19 @@ function layout(root, mode) {
       y += D.bh + 10;
     }
   }
-  let minX = Infinity, maxX = -Infinity, maxY = 0;
-  for (const p of pos.values()) { minX = Math.min(minX, p.x - p.w / 2); maxX = Math.max(maxX, p.x + p.w / 2); maxY = Math.max(maxY, p.y + p.h); }
-  const pad = 40, top = phone() ? 128 : 140;
-  for (const p of pos.values()) { p.x += -minX + pad; p.y += top; }
-  return { pos, edges, basis, basisUsers, dockY: dockY === null ? null : dockY + top, W: maxX - minX + pad * 2, H: maxY + top + 90 };
+  // Feste Mitte: die Hauptkarte bleibt horizontal immer am selben Ort, damit nichts springt
+  const W0 = 2400, top = phone() ? 128 : 140;
+  for (const p of pos.values()) { p.x += W0 / 2; p.y += top; }
+  let maxY = 0, minX = Infinity, maxX = -Infinity;
+  for (const p of pos.values()) { maxY = Math.max(maxY, p.y + p.h); minX = Math.min(minX, p.x - p.w / 2); maxX = Math.max(maxX, p.x + p.w / 2); }
+  return { pos, edges, basis, basisUsers, dockY: dockY === null ? null : dockY + top, W: W0, H: maxY + 90, minX, maxX, maxY };
 }
 
 // ---------------------------------------------------------------- Baum zeichnen
-const S = { root: null, mode: 'needs', L: null, scale: 1, tx: 0, ty: 0, sel: null };
+const S = { root: null, mode: 'needs', L: null, scale: 1, tx: 0, ty: 0, sel: null, open: new Set(), tour: null, edgeKeys: new Set() };
 const world = $('#world'), vp = $('#viewport');
 const apply = () => { world.style.transform = `translate(${S.tx}px,${S.ty}px) scale(${S.scale})`; };
+const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch {} };
 let partTimer = 0;
 
 function edgeGeom(e) {
@@ -204,68 +218,143 @@ function edgeGeom(e) {
   return { x1, y1, x2, y2, d: `M${x1},${y1} C${x1},${y1 - k} ${x2},${y2 + k} ${x2},${y2}` };
 }
 
-function renderTree() {
+function cardParts(id, p) {
+  const m = BY_ID[id], isRoot = id === S.root, L = S.L;
+  const kc = kidsOf(id, S.mode).length;
+  let sub;
+  if (isRoot) sub = `${TYPES[m.type].label}${m.era ? ' · ' + m.era : ''}`;
+  else if (p.basis) sub = `in ${L.basisUsers.get(id).size} Schritten`;
+  else sub = `${TYPES[m.type].label}${kc ? ` · ${S.mode === 'needs' ? 'aus' : 'für'} ${kc}` : ''}`;
+  const open = S.tour ? false : S.open.has(id);
+  const tog = !isRoot && !p.basis && !S.tour && kc ? `<span class="tog ${open ? 'on' : ''}" data-tog="${id}">${open ? '−' : '+' + kc}</span>` : '';
+  const cls = ['card', m.type === 'tool' ? 'tool' : '', isRoot ? 'root' : '', p.basis ? 'basis' : '', open ? 'isopen' : ''].join(' ');
+  return { cls, html: `${med(id)}<span class="txt"><b>${esc(hy(m.name))}</b><small>${esc(sub)}</small></span>${m.safety ? LOCK : ''}${tog}` };
+}
+
+// Zeichnet den sichtbaren Teil des Baums. Bestehende Karten gleiten an ihren neuen Platz,
+// neue wachsen aus der Karte «from» heraus, wegfallende schrumpfen in sie hinein.
+function draw({ initial = false, from = null } = {}) {
   const { root, mode } = S;
-  const L = S.L = layout(root, mode);
+  const prev = S.L ? S.L.pos : null;
+  const L = S.L = layout(root, kidsFn());
+  if (!S.tour) for (const o of [...S.open]) if (!L.pos.has(o)) S.open.delete(o);
   const n = BY_ID[root];
   $('#tname').textContent = n.name;
   $('#ttype').textContent = mode === 'needs' ? `${ancestors(root).size} Bausteine · Stufe ${tier(root)}` : `führt zu ${descendants(root).size} Dingen`;
   $('#mode').dataset.m = mode;
   world.style.width = L.W + 'px'; world.style.height = L.H + 'px';
+  const settle = initial ? 0 : 420;
+
+  // Verbindungen: neue zeichnen sich ein, nachdem die Karten angekommen sind
   const svg = $('#edges');
   svg.setAttribute('width', L.W); svg.setAttribute('height', L.H);
   svg.classList.remove('focus');
-
-  const grads = [], halos = [], lines = [], nubs = [];
+  const keys = new Set(), grads = [], halos = [], lines = [], nubs = [];
   L.edges.forEach((e, i) => {
+    const key = e.from + '>' + e.to; keys.add(key);
+    const isNew = initial || !S.edgeKeys.has(key);
     const g = edgeGeom(e), a = L.pos.get(e.from);
     const ca = col(e.from), cb = col(e.to);
     grads.push(`<linearGradient id="g${i}" gradientUnits="userSpaceOnUse" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"><stop offset="0" stop-color="${ca}"/><stop offset="1" stop-color="${cb}"/></linearGradient>`);
-    const delay = a.L * 85 + 140;
+    const delay = initial ? a.L * 85 + 140 : settle;
     halos.push(`<path class="halo" data-i="${i}" d="${g.d}" stroke="url(#g${i})"/>`);
-    lines.push(`<path class="e draw ${e.tool ? 'tool' : ''}" data-i="${i}" d="${g.d}" stroke="url(#g${i})" style="animation-delay:${delay}ms"/>`);
-    nubs.push(`<circle class="nub" data-i="${i}" cx="${g.x1}" cy="${g.y1}" r="2.8" stroke="${ca}" style="animation-delay:${delay}ms"/>
-      <circle class="nub" data-i="${i}" cx="${g.x2}" cy="${g.y2}" r="2.8" stroke="${cb}" style="animation-delay:${delay + 700}ms"/>`);
+    lines.push(`<path class="e ${isNew ? 'draw' : ''} ${e.tool ? 'tool' : ''}" data-i="${i}" d="${g.d}" stroke="url(#g${i})" style="animation-delay:${delay}ms"/>`);
+    nubs.push(`<circle class="nub" data-i="${i}" cx="${g.x1}" cy="${g.y1}" r="2.8" stroke="${ca}" style="animation-delay:${isNew ? delay : 0}ms"/>
+      <circle class="nub" data-i="${i}" cx="${g.x2}" cy="${g.y2}" r="2.8" stroke="${cb}" style="animation-delay:${isNew ? delay + 600 : 0}ms"/>`);
   });
+  S.edgeKeys = keys;
+  if (!initial) { svg.classList.add('moving'); setTimeout(() => svg.classList.remove('moving'), settle); }
   svg.innerHTML = `<defs>${grads.join('')}</defs><g>${halos.join('')}</g><g>${lines.join('')}</g><g>${nubs.join('')}</g><g id="parts"></g>`;
   svg.querySelectorAll('path.e.draw').forEach(p => {
     p.style.setProperty('--len', Math.ceil(p.getTotalLength()) + 1);
     p.addEventListener('animationend', () => p.classList.remove('draw'), { once: true });
   });
 
-  const cards = [...L.pos.entries()].map(([id, p], i) => {
-    const m = BY_ID[id], isRoot = id === root;
-    let sub;
-    if (isRoot) sub = `${TYPES[m.type].label}${m.era ? ' · ' + m.era : ''}`;
-    else if (p.basis) sub = `in ${L.basisUsers.get(id).size} Schritten`;
-    else {
-      const cnt = mode === 'needs' ? inputsOf(m).length : (USED_BY[id] || []).length;
-      sub = `${TYPES[m.type].label}${cnt ? ` · ${mode === 'needs' ? 'aus' : 'für'} ${cnt}` : ''}`;
+  // Karten abgleichen
+  const box = $('#cards');
+  if (initial) box.innerHTML = '';
+  box.querySelectorAll('.docklabel').forEach(d => d.remove());
+  const existing = new Map([...box.querySelectorAll('.card:not(.leave)')].map(c => [c.dataset.id, c]));
+  const origin = from && (L.pos.get(from) || prev?.get(from));
+  let i = 0;
+  for (const [id, p] of L.pos) {
+    const { cls, html } = cardParts(id, p);
+    let c = existing.get(id);
+    const place = el => { el.style.left = p.x - p.w / 2 + 'px'; el.style.top = p.y + 'px'; el.style.setProperty('--w', p.w + 'px'); el.style.setProperty('--h', p.h + 'px'); };
+    if (c) {
+      existing.delete(id);
+      c.className = cls; c.innerHTML = html; c.style.animation = 'none'; place(c);
+    } else {
+      c = document.createElement('button');
+      c.dataset.id = id; c.className = cls; c.innerHTML = html;
+      c.style.setProperty('--c', col(id));
+      if (!initial && origin) {
+        c.style.animation = 'none';
+        c.style.left = origin.x - p.w / 2 + 'px'; c.style.top = origin.y + 'px';
+        c.style.setProperty('--w', p.w + 'px'); c.style.setProperty('--h', p.h + 'px');
+        c.classList.add('enter');
+        box.appendChild(c);
+        c.getBoundingClientRect();
+        const delay = 40 + (i % 8) * 35;
+        setTimeout(() => { c.classList.remove('enter'); place(c); }, delay);
+      } else {
+        c.style.animationDelay = `${p.L * 85 + (i % 6) * 22}ms`;
+        place(c); box.appendChild(c);
+      }
+      c.addEventListener('click', ev => onCardTap(ev, id));
     }
-    const cls = ['card', m.type === 'tool' ? 'tool' : '', isRoot ? 'root' : '', p.basis ? 'basis' : ''].join(' ');
-    return `<button class="${cls}" data-id="${id}" style="left:${p.x - p.w / 2}px;top:${p.y}px;--w:${p.w}px;--h:${p.h}px;--c:${col(id)};animation-delay:${p.L * 85 + (i % 6) * 22}ms">
-      ${med(id)}<span class="txt"><b>${esc(hy(m.name))}</b><small>${esc(sub)}</small></span>${m.safety ? LOCK : ''}</button>`;
+    i++;
+  }
+  existing.forEach(c => {
+    if (origin) { c.style.left = origin.x - parseFloat(c.style.getPropertyValue('--w')) / 2 + 'px'; c.style.top = origin.y + 'px'; }
+    c.classList.add('leave'); setTimeout(() => c.remove(), 450);
   });
   if (L.dockY !== null) {
-    const w = Math.min(L.W - 80, phone() ? 360 : 520);
-    cards.push(`<div class="docklabel" style="left:${(L.W - w) / 2}px;top:${L.dockY}px;width:${w}px;animation-delay:${L.pos.size * 10 + 300}ms">Grundstoffe · fast überall dabei</div>`);
+    const w = phone() ? 340 : 520;
+    box.insertAdjacentHTML('beforeend', `<div class="docklabel" style="left:${(L.W - w) / 2}px;top:${L.dockY}px;width:${w}px;animation-delay:${settle + 200}ms">Grundstoffe · fast überall dabei</div>`);
   }
-  $('#cards').innerHTML = cards.join('');
-  document.querySelectorAll('#cards .card').forEach(c => c.addEventListener('click', () => { if (!moved) select(c.dataset.id); }));
-  fitText($('#cards'));
+  fitText(box);
+  $('#allbtn').textContent = S.open.size > 1 ? 'Alles zuklappen' : 'Alles aufklappen';
+  $('#tourbtn').classList.toggle('hidden', mode !== 'needs' || !inputsOf(n).length);
 
-  // Lichtpunkte auf den Verbindungen zum Ziel, sobald die Linien gezeichnet sind
   clearTimeout(partTimer);
-  partTimer = setTimeout(() => particles(rootEdges()), 1100);
-  home();
+  if (!S.tour) partTimer = setTimeout(() => particles(rootEdges()), initial ? 1100 : settle + 500);
 }
+const renderTree = () => draw({ initial: true });
 const rootEdges = () => S.L.edges.map((e, i) => (S.mode === 'needs' ? e.to : e.from) === S.root ? i : -1).filter(i => i >= 0);
+
+function onCardTap(ev, id) {
+  if (moved) return;
+  const tog = ev.target.closest('[data-tog]');
+  if (S.tour) { endTour(false); return; }
+  if (tog) { ev.stopPropagation(); S.open.has(id) ? collapse(id) : expand(id); return; }
+  const kc = kidsOf(id, S.mode).length;
+  if (id !== S.root && kc && !S.open.has(id) && !S.L.basis.has(id)) expand(id);
+  else select(id);
+}
+function expand(id) {
+  S.open.add(id); buzz(8); hint(false);
+  draw({ from: id });
+  const ids = [id, ...kidsOf(id, S.mode).filter(k => S.L.pos.has(k))];
+  setTimeout(() => camFocus(ids), 60);
+}
+function collapse(id) {
+  S.open.delete(id); buzz(5);
+  draw({ from: id });
+  setTimeout(() => camFocus([id, S.root]), 60);
+}
+function toggleAll() {
+  if (S.open.size > 1) { S.open = new Set([S.root]); draw({ from: S.root }); setTimeout(() => camFocus([...S.L.pos.keys()], { max: defScale() }), 60); }
+  else { S.open = new Set([S.root, ...closure(S.root, x => kidsOf(x, S.mode))]); draw({ from: S.root }); setTimeout(fit, 80); }
+  buzz(10);
+}
 
 function particles(idx) {
   const g = $('#parts'); if (!g) return;
   g.innerHTML = '';
   idx.forEach((i, k) => {
-    const e = S.L.edges[i], { d } = edgeGeom(e);
+    const e = S.L.edges[i]; if (!e) return;
+    const { d } = edgeGeom(e);
     const reverse = S.mode === 'leads';
     for (let j = 0; j < 2; j++) {
       const c = document.createElementNS(SVGNS, 'circle');
@@ -279,21 +368,39 @@ function particles(idx) {
   });
 }
 
-function home() {
-  const r = vp.getBoundingClientRect(), p = S.L.pos.get(S.root);
-  S.scale = phone() ? Math.min(0.9, (innerWidth - 8) / (3 * 156)) : 1;
-  S.tx = r.width / 2 - p.x * S.scale;
-  S.ty = (phone() ? 120 : 132) - p.y * S.scale;
-  apply();
+// ---------------------------------------------------------------- Kamera
+const defScale = () => (phone() ? Math.min(0.9, (innerWidth - 8) / (3 * 156)) : 1);
+let camAnim = 0;
+function camTo(tx, ty, scale, ms = 650) {
+  cancelAnimationFrame(camAnim);
+  if (!ms) { S.tx = tx; S.ty = ty; S.scale = scale; apply(); return; }
+  const a = { tx: S.tx, ty: S.ty, s: S.scale }, t0 = performance.now();
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / ms), k = ease(t);
+    S.tx = a.tx + (tx - a.tx) * k; S.ty = a.ty + (ty - a.ty) * k; S.scale = a.s + (scale - a.s) * k; apply();
+    if (t < 1) camAnim = requestAnimationFrame(step);
+  };
+  camAnim = requestAnimationFrame(step);
 }
-function fit() {
+// Bringt die genannten Karten mittig in den freien Bereich (zwischen Kopfzeile und unterer Leiste)
+function camFocus(ids, { max = defScale(), ms = 650, bottom = null } = {}) {
   const r = vp.getBoundingClientRect();
-  const topPad = 120, botPad = 60;
-  S.scale = Math.min(1, (r.width - 16) / S.L.W, (r.height - topPad - botPad) / (S.L.H - 100));
-  S.tx = (r.width - S.L.W * S.scale) / 2;
-  S.ty = topPad - (S.L.pos.get(S.root).y - 10) * S.scale;
-  world.style.transition = 'transform .6s cubic-bezier(.2,.9,.25,1)'; apply();
-  setTimeout(() => (world.style.transition = ''), 620);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const id of ids) { const p = S.L.pos.get(id); if (!p) continue; x0 = Math.min(x0, p.x - p.w / 2); x1 = Math.max(x1, p.x + p.w / 2); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y + p.h); }
+  if (x0 === Infinity) return;
+  const top = 118, bot = bottom ?? (S.tour ? 230 : 96), pad = 14;
+  const aw = r.width - pad * 2, ah = r.height - top - bot;
+  const s = Math.max(0.3, Math.min(max, aw / (x1 - x0), ah / (y1 - y0)));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  camTo(r.width / 2 - cx * s, top + ah / 2 - cy * s, s, ms);
+}
+function home() { camFocus([...S.L.pos.keys()], { ms: 0 }); }
+function fit() {
+  const L = S.L;
+  const r = vp.getBoundingClientRect(), top = 118, bot = 96;
+  const s = Math.min(1, (r.width - 16) / (L.maxX - L.minX + 40), (r.height - top - bot) / (L.maxY - L.pos.get(S.root).y + 20));
+  camTo(r.width / 2 - ((L.minX + L.maxX) / 2) * s, top - (L.pos.get(S.root).y - 6) * s, s);
 }
 
 function select(id) {
@@ -320,10 +427,128 @@ function clearSel() {
   if (S.L) particles(rootEdges());
 }
 
+// ---------------------------------------------------------------- Die Reise
+// Folgt der längsten Kette vom Rohstoff zum Ziel und erzählt sie Schritt für Schritt.
+function tourChain(root) {
+  const chain = [root];
+  for (let cur = root; ;) {
+    const n = BY_ID[cur];
+    // Hauptbestandteil = erster Eintrag in «braucht» (so sind die Daten geordnet); sonst das Werkzeug mit der längsten Kette
+    const next = n.needs?.[0] ?? (n.tools || []).reduce((a, b) => (a && tier(a) >= tier(b) ? a : b), null);
+    if (!next) break;
+    cur = next;
+    chain.push(cur);
+  }
+  return chain.reverse();
+}
+const names = ids => {
+  const ns = ids.map(i => BY_ID[i].name);
+  return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' und ' + ns.at(-1) : ns[0] || '';
+};
+const firstSentence = t => (t || '').split(/(?<=[.!?])\s/)[0];
+const STEP_MS = 5600;
+let tourTimer = 0;
+
+function startTour() {
+  if (S.mode !== 'needs') return;
+  closeSheet();
+  S.tour = { chain: tourChain(S.root), i: 0, playing: true };
+  $('#tree').classList.add('touring');
+  $('#tour').classList.remove('hidden');
+  buzz(12);
+  tourStep(0, true);
+}
+function tourStep(i, first = false) {
+  const t = S.tour; if (!t) return;
+  t.i = Math.max(0, Math.min(t.chain.length - 1, i));
+  const id = t.chain[t.i], n = BY_ID[id], last = t.i === t.chain.length - 1;
+  draw(first ? { initial: true } : { from: id });
+  // Hervorheben: bisheriger Weg und aktuelle Zutaten
+  const stamp = (t.stamp = (t.stamp || 0) + 1);
+  setTimeout(() => {
+    if (S.tour !== t || t.stamp !== stamp) return;
+    const svg = $('#edges'); svg.classList.add('focus');
+    const onPath = new Set(t.chain.slice(0, t.i + 1)), idx = [];
+    S.L.edges.forEach((e, k) => {
+      const on = (onPath.has(e.from) && onPath.has(e.to)) || e.to === id;
+      if (e.to === id) idx.push(k);
+      svg.querySelectorAll(`[data-i="${k}"]`).forEach(p => p.classList.toggle('hl', on));
+    });
+    document.querySelectorAll('#cards .card').forEach(c => {
+      const cid = c.dataset.id;
+      c.classList.toggle('hl', cid === id);
+      c.classList.toggle('dim', !(onPath.has(cid) || kidsOf(id, 'needs').includes(cid)));
+    });
+    particles(idx);
+  }, first ? 900 : 460);
+  const focus = [id, ...kidsOf(id, 'needs').filter(k => S.L.pos.has(k))];
+  if (t.chain[t.i + 1]) focus.push(t.chain[t.i + 1]);
+  setTimeout(() => { if (S.tour === t && t.stamp === stamp) camFocus(focus, { max: phone() ? 0.95 : 1.05, ms: first ? 0 : 800 }); }, first ? 0 : 80);
+
+  // Untertitel
+  const needs = (n.needs || []), tools = (n.tools || []);
+  let text;
+  if (t.i === 0) text = `Alles beginnt mit ${n.name}. ${firstSentence(n.desc)}`;
+  else {
+    text = needs.length ? `Aus ${names(needs)} entsteht ${n.name}` : `${n.name} entsteht`;
+    text += tools.length ? `, mit ${names(tools)}. ` : '. ';
+    text += last ? `Ziel erreicht: ${ancestors(id).size} Bausteine über ${tier(id)} Stufen.` : firstSentence(n.desc);
+  }
+  $('#tstep').textContent = `Schritt ${t.i + 1} von ${t.chain.length}`;
+  $('#tmed').innerHTML = med(id);
+  $('#tname2').textContent = n.name;
+  $('#ttext').textContent = text;
+  $('#tprev').disabled = t.i === 0;
+  $('#tnext').textContent = last ? '↺' : '›';
+  $('#tour').style.setProperty('--c', col(id));
+  fitText($('#tour'));
+  buzz(6);
+  runTimer();
+}
+function runTimer() {
+  const t = S.tour; clearTimeout(tourTimer);
+  const bar = $('#tour .tbar i');
+  bar.style.transition = 'none'; bar.style.width = '0%'; bar.getBoundingClientRect();
+  $('#tplay').innerHTML = t.playing ? PAUSE : PLAY;
+  if (t.i === t.chain.length - 1) { bar.style.width = '100%'; $('#tplay').innerHTML = PLAY; return; }
+  if (!t.playing) return;
+  bar.style.transition = `width ${STEP_MS}ms linear`; bar.style.width = '100%';
+  tourTimer = setTimeout(() => tourStep(t.i + 1), STEP_MS);
+}
+function endTour(back = true) {
+  clearTimeout(tourTimer);
+  if (!S.tour) return;
+  S.tour = null;
+  $('#tree').classList.remove('touring');
+  $('#tour').classList.add('hidden');
+  S.open = new Set([S.root]);
+  draw({ from: S.root });
+  setTimeout(() => camFocus([...S.L.pos.keys()]), 60);
+}
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24"><path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/></svg>';
+$('#tourbtn').onclick = startTour;
+$('#allbtn').onclick = toggleAll;
+$('#tclose').onclick = () => endTour();
+$('#tprev').onclick = () => { S.tour.playing = false; tourStep(S.tour.i - 1); };
+$('#tnext').onclick = () => { const t = S.tour; if (t.i === t.chain.length - 1) { t.playing = true; tourStep(0); } else { tourStep(t.i + 1); } };
+$('#tplay').onclick = () => { const t = S.tour; t.playing = !t.playing; if (t.playing && t.i === t.chain.length - 1) tourStep(0); else runTimer(); };
+
+// Einmaliger Hinweis beim ersten Baum
+function hint(show) {
+  const h = $('#hint'); if (!h) return;
+  if (!show) { h.classList.add('hidden'); try { localStorage.setItem('ur_hint', '1'); } catch {} return; }
+  let seen = false; try { seen = !!localStorage.getItem('ur_hint'); } catch {}
+  if (seen || S.mode !== 'needs') return;
+  h.classList.remove('hidden');
+  setTimeout(() => hint(false), 7000);
+}
+
 // ---------------------------------------------------------------- Verschieben & Zoomen
 const ptrs = new Map();
 let moved = false, startDist = 0, startScale = 1, startMid = null, startT = null;
 vp.addEventListener('pointerdown', e => {
+  cancelAnimationFrame(camAnim);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
   moved = false;
   if (ptrs.size === 2) {
@@ -349,7 +574,7 @@ vp.addEventListener('pointermove', e => {
 const up = e => { ptrs.delete(e.pointerId); };
 vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
 vp.addEventListener('wheel', e => {
-  e.preventDefault();
+  e.preventDefault(); cancelAnimationFrame(camAnim);
   const r = vp.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
   const ns = Math.min(2.2, Math.max(0.2, S.scale * Math.exp(-e.deltaY * 0.0015)));
   S.tx = mx - (mx - S.tx) * ns / S.scale; S.ty = my - (my - S.ty) * ns / S.scale; S.scale = ns; apply();
@@ -398,10 +623,13 @@ function route() {
   const [, id, mode] = location.hash.split('/');
   if (id && BY_ID[id]) {
     $('#home').classList.add('hidden'); $('#tree').classList.remove('hidden');
+    clearTimeout(tourTimer); S.tour = null; $('#tree').classList.remove('touring'); $('#tour').classList.add('hidden');
     S.root = id; S.mode = mode === 'leads' ? 'leads' : 'needs';
-    renderTree();
+    S.open = new Set([id]); S.edgeKeys = new Set();
+    renderTree(); home();
+    setTimeout(() => hint(true), 1400);
   } else {
-    clearTimeout(partTimer);
+    clearTimeout(partTimer); clearTimeout(tourTimer); S.tour = null;
     $('#tree').classList.add('hidden'); $('#home').classList.remove('hidden');
     fitText($('#home'));
   }
@@ -415,7 +643,7 @@ let lastW = innerWidth;
 window.addEventListener('resize', () => {
   if (Math.abs(innerWidth - lastW) < 40) return;
   lastW = innerWidth;
-  if (S.root && !$('#tree').classList.contains('hidden')) renderTree();
+  if (S.root && !$('#tree').classList.contains('hidden')) { renderTree(); home(); }
 });
 
 renderHome();

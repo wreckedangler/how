@@ -59,7 +59,22 @@
       <button data-m="needs">Was es braucht</button>
       <button data-m="leads">Was daraus entsteht</button>
     </div>
+    <div class="tactions">
+      <button id="tourbtn" class="pillbtn dark"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Die Reise</button>
+      <button id="allbtn" class="pillbtn">Alles aufklappen</button>
+    </div>
+    <div id="hint" class="hint2 hidden"><b>Tipp:</b> Karten mit <span class="tog">+3</span> aufklappen – oder «Die Reise» starten.</div>
     <div class="legend" id="legend"></div>
+    <div id="tour" class="tour hidden">
+      <div class="tbar"><i></i></div>
+      <div class="thead"><span id="tstep"></span><button id="tclose" aria-label="Reise beenden">✕</button></div>
+      <div class="tbody"><span id="tmed"></span><div class="ttxt"><b id="tname2"></b><p id="ttext"></p></div></div>
+      <div class="tctrl">
+        <button id="tprev" aria-label="Zurück">‹</button>
+        <button id="tplay" class="play" aria-label="Pause"></button>
+        <button id="tnext" aria-label="Weiter">›</button>
+      </div>
+    </div>
   </section>
 
   <!-- Detailblatt -->
