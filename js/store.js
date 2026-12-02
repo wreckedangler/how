@@ -23,11 +23,15 @@ function index() {
   FEATURED = LOCAL.FEATURED.filter(id => BY_ID[id]);
 }
 
+// Nur die Felder, die die App braucht (kleinere Antwort = schneller)
+const COLS = 'id,name,type,sym,era,descr,needs,tools,cond,steps,warn,safety,auto,checked_at,category';
+const CACHE_KEY = 'ur_data_v1';
+
 async function fetchAll() {
   const rows = [], page = 1000;
   for (let from = 0; ; from += page) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(`${URL}/rest/v1/things?select=*&order=id`, {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`${URL}/rest/v1/things?select=${COLS}&order=id`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Range: `${from}-${from + page - 1}` }, signal: ctl.signal, cache: 'no-cache' });
     clearTimeout(t);
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -36,17 +40,27 @@ async function fetchAll() {
     if (chunk.length < page) return rows;
   }
 }
-
-export async function load() {
-  try {
-    const rows = await fetchAll();
-    if (rows.length) {
-      NODES = rows.map(r => ({ id: r.id, name: r.name, type: r.type, icon: r.icon, era: r.era, desc: r.descr, needs: r.needs, tools: r.tools,
-        cond: r.cond, steps: r.steps, warn: r.warn, safety: r.safety, auto: r.auto, checked: !!r.checked_at, category: r.category }));
-      SYM = Object.fromEntries(rows.map(r => [r.id, r.sym]));
-      SOURCE = 'live';
-    }
-  } catch (e) { console.warn('Supabase nicht erreichbar, nutze lokale Daten', e); }
+function apply(rows) {
+  NODES = rows.map(r => ({ id: r.id, name: r.name, type: r.type, era: r.era, desc: r.descr, needs: r.needs, tools: r.tools,
+    cond: r.cond, steps: r.steps, warn: r.warn, safety: r.safety, auto: r.auto, checked: !!r.checked_at, category: r.category }));
+  SYM = Object.fromEntries(rows.map(r => [r.id, r.sym]));
   index();
+}
+
+// Startet sofort: Mit gespeicherten Daten (vom letzten Besuch) ist die App ohne Wartezeit da.
+// Die frischen Daten kommen im Hintergrund; «refresh» meldet, ob sich etwas geändert hat.
+export function load() {
+  let cachedText = null;
+  try { cachedText = localStorage.getItem(CACHE_KEY); } catch {}
+  if (cachedText) { try { apply(JSON.parse(cachedText)); SOURCE = 'cache'; } catch { cachedText = null; } }
+  const refresh = fetchAll().then(rows => {
+    if (!rows.length) return false;
+    const text = JSON.stringify(rows);
+    if (text === cachedText) { SOURCE = 'live'; return false; }
+    apply(rows); SOURCE = 'live';
+    try { localStorage.setItem(CACHE_KEY, text); } catch {}
+    return true;
+  }).catch(e => { console.warn('Supabase nicht erreichbar, nutze gespeicherte/lokale Daten', e); return false; });
+  return { cached: !!cachedText, refresh };
 }
 index();

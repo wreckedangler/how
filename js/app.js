@@ -1,6 +1,8 @@
 import { NODES, BY_ID, TYPES, inputsOf, USED_BY, FEATURED, SYM, PLURAL, load } from './store.js';
 
-await load();
+// Mit Zwischenspeicher sofort starten, sonst Platzhalter zeigen, bis die Daten da sind
+const BOOT = load();
+if (!BOOT.cached) await BOOT.refresh;
 
 const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -900,3 +902,11 @@ window.addEventListener('resize', () => {
 renderHome();
 route();
 document.fonts?.ready.then(() => fitText());
+// Frische Daten im Hintergrund: Startseite still aktualisieren, Baum beim nächsten Öffnen
+if (BOOT.cached) BOOT.refresh.then(changed => {
+  if (!changed) return;
+  for (const k in TIER) delete TIER[k];
+  // Nur die Daten-Teile austauschen; Szene und Entdecken bleiben ruhig stehen
+  $('#total').textContent = `${NODES.length} Dinge`;
+  renderTable(CAT);
+});

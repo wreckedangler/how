@@ -476,3 +476,15 @@ html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; 
 }
 .ttxt p .cnt { display: inline; font-family: inherit; font-size: inherit; letter-spacing: 0; }
 .autonote.ok { color: color-mix(in srgb, #5b8a5f 80%, var(--ink2)); }
+
+/* Ghost-Loading: schimmernde Platzhalter, bis die Daten da sind */
+.sk { display: block; border-radius: 8px; background: linear-gradient(100deg, var(--paper2) 30%, color-mix(in srgb, var(--paper2) 55%, var(--card)) 50%, var(--paper2) 70%);
+  background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.skel-hero .sk { position: absolute; }
+.skel-hero .sk-m { width: 44px; height: 44px; border-radius: 12px; }
+.skel-hero .sk-t { width: 70px; height: 12px; }
+.skel-hero .sk-big { width: 76px; height: 76px; border-radius: 20px; }
+.feat.skel { background: var(--card); box-shadow: var(--s1), 0 0 0 1px var(--line); animation: none; }
+.feat.skel::after { display: none; }
+.pmatrix.skel .pm-row > b { background: none; }
