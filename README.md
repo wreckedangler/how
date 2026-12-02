@@ -7,3 +7,6 @@ Wissens-App, die zeigt, was ein Ding braucht (bis zurück zum Rohstoff) und was 
 - Gefährliche Herstellungen (safety: 1) zeigen nur die Bestandteile, ohne Mengen und Schritte.
 
 Entwurf, kein Build-Schritt: `index.html` direkt ausliefern (GitHub Pages).
+
+## Schriften
+Fraunces und Inter (SIL Open Font License, siehe `fonts/OFL-*.txt`), auf die benötigten Zeichen zugeschnitten und selbst ausgeliefert.

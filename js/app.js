@@ -6,6 +6,9 @@ const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
 const col = id => TYPES[BY_ID[id].type].color;
 const sym = id => SYM[id] || BY_ID[id].name.slice(0, 2);
+// Formeln: tiefgestellte Ziffern mit den Ziffern der Schrift setzen (Fraunces hat keine ₂-Zeichen)
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const symHTML = id => esc(sym(id)).replace(/[₀-₉]+/g, m => `<sub>${[...m].map(c => SUBS.indexOf(c)).join('')}</sub>`).replace(/⁻/g, '<sup>−</sup>');
 const isLong = id => sym(id).replace(/[₀-₉()]/g, '').length > 3 || sym(id).length > 4;
 // Deutsche Silbentrennung (vereinfacht): weiche Trennstellen an Silbengrenzen, damit lange Wörter
 // wie «Verbrennungsmotor» sauber umbrechen statt abgeschnitten zu werden.
@@ -69,7 +72,7 @@ const tier = id => {
   return (TIER[id] = needs.length ? 1 + Math.max(...needs.map(tier)) : (n.tools || []).length ? 1 : 0);
 };
 
-const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${sym(id)}</em></span>`;
+const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${symHTML(id)}</em></span>`;
 const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 
@@ -80,8 +83,10 @@ const FIT = [
   ['.el em', el => el.parentElement.clientWidth - 12, 9],
   ['.el span', el => el.clientWidth, 9, true],
   ['.feat .fsym', el => el.parentElement.clientWidth - 28, 18],
-  ['.card b', el => el.clientWidth, 12, true],
-  ['.card small', el => el.clientWidth, 9, true],
+  ['.card:not(.basis) b', el => el.clientWidth, 12, true],
+  ['.card.basis b', el => el.clientWidth, 9],
+  ['.card:not(.basis) small', el => el.clientWidth, 9, true],
+  ['.card.basis small', el => el.clientWidth, 8],
   ['.heroviz .node', () => 200, 10],
   ['.bartitle b', el => el.clientWidth, 13],
   ['.res b', el => el.parentElement.clientWidth - 150, 12, true],
@@ -126,32 +131,72 @@ function renderHero() {
     ${ins.map(([id, y], i) => `<div class="node" style="left:24px;top:${y}px;animation-delay:${i * 90}ms">${med(id)}${esc(hy(BY_ID[id].name))}</div>`).join('')}
     <div class="node goal" style="left:${gx}px;top:${gy - 12}px;animation-delay:320ms">${med('glas', 'big')}Glas</div>
   </div><span class="cap">Live · tippen</span>`;
-  $('#heroviz').onclick = () => go('glas', 'needs');
+  $('#heroviz').onclick = () => go('glas', 'needs', $('#heroviz .goal .med'));
 }
 
 // Periodensystem: nach Kategorie gruppiert (oder nach Art, falls keine Kategorien vorhanden)
 const CAT_ORDER = ['Lebensmittel','Elektronik','Energie','Transport','Bau','Metall','Chemie','Kunststoff','Textil','Medizin','Kommunikation','Werkstatt','Landwirtschaft','Urtechnik','Alltag'];
 let CAT = 'Alle';
 const tile = (n, k) => `<button class="el ${n.type === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${col(n.id)};animation-delay:${Math.min(500, k * 10)}ms">
-  <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${sym(n.id)}</em><span>${esc(hy(n.name))}</span></button>`;
+  <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${symHTML(n.id)}</em><span>${esc(hy(n.name))}</span></button>`;
+let PVIEW = 'stufe', CELL = null;
+const TIERNAME = t => (t === 0 ? 'Aus der Natur' : t === 1 ? 'Erste Verarbeitung' : t >= 8 ? 'Hochtechnologie' : '');
 function renderTable(cat) {
   CAT = cat;
   const hasCat = NODES.some(n => n.category);
+  const pool = !hasCat || cat === 'Alle' ? NODES : NODES.filter(n => n.category === cat);
   const sortT = (a, b) => tier(a.id) - tier(b.id) || a.name.localeCompare(b.name);
-  let groups;
-  if (!hasCat) groups = Object.entries(TYPES).map(([t, info]) => [PLURAL[t], info.color, NODES.filter(n => n.type === t)]);
-  else if (cat === 'Alle') groups = CAT_ORDER.map(c => [c, null, NODES.filter(n => n.category === c)]);
-  else groups = Object.entries(TYPES).map(([t, info]) => [PLURAL[t], info.color, NODES.filter(n => n.category === cat && n.type === t)]);
   const cats = hasCat ? CAT_ORDER.filter(c => NODES.some(n => n.category === c)) : [];
   $('#cats').innerHTML = cats.length ? ['Alle', ...cats].map(c => `<button class="cat ${c === cat ? 'on' : ''}" data-cat="${c}">${c}<span>${c === 'Alle' ? NODES.length : NODES.filter(n => n.category === c).length}</span></button>`).join('') : '';
-  $('#cats').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { renderTable(b.dataset.cat); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
-  let k = 0;
-  $('#bytype').innerHTML = groups.filter(g => g[2].length).map(([label, color, list]) => `
-    <div class="tsec">${color ? `<span class="tdot" style="--c:${color}"></span>` : ''}${label}<span class="n">${list.length}</span></div>
-    <div class="ptable">${list.sort(sortT).map(n => tile(n, k++)).join('')}</div>`).join('');
-  $('#bytype').querySelectorAll('[data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
+  $('#cats').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { CELL = null; renderTable(b.dataset.cat); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
+  $('#pview').dataset.m = PVIEW;
+  let k = 0, html = '';
+  if (PVIEW === 'stufe') {
+    // Raster: Spalten = Art, Zeilen = Stufe (oben die komplexesten Dinge). Ergibt die «Pyramide» der Zivilisation.
+    const types = Object.keys(TYPES), maxT = Math.max(0, ...pool.map(n => tier(n.id)));
+    let m = `<div class="pmatrix"><div class="pm-row pm-head"><span></span>${types.map(t => `<span style="--c:${TYPES[t].color}"><i></i>${TYPES[t].label}</span>`).join('')}</div>`;
+    for (let t = maxT; t >= 0; t--) {
+      m += `<div class="pm-row"><b>${t}</b>` + types.map(ty => {
+        const items = pool.filter(n => tier(n.id) === t && n.type === ty), key = t + '|' + ty;
+        if (!items.length) return '<span class="pc empty"></span>';
+        return `<button class="pc ${CELL === key ? 'on' : ''}" data-cell="${key}" style="--c:${TYPES[ty].color}" aria-label="Stufe ${t}, ${TYPES[ty].label}: ${items.length}">
+          ${items.slice(0, 11).map(() => '<i></i>').join('')}${items.length > 11 ? `<small>+${items.length - 11}</small>` : ''}</button>`;
+      }).join('') + '</div>';
+    }
+    m += `<p class="pm-cap">Unten die Rohstoffe aus der Natur, oben die komplexesten Dinge. Jeder Punkt ist ein Ding – tippe auf ein Feld.</p></div>`;
+    html += m;
+    const shown = CELL ? pool.filter(n => tier(n.id) + '|' + n.type === CELL) : pool;
+    if (CELL) {
+      const [t, ty] = CELL.split('|');
+      html += `<div class="tsec"><span class="tdot" style="--c:${TYPES[ty].color}"></span>Stufe ${t} · ${PLURAL[ty]}<span class="n">${shown.length}</span><button class="clear" data-clear>Alle zeigen ✕</button></div>
+        <div class="ptable">${shown.sort(sortT).map(n => tile(n, k++)).join('')}</div>`;
+    } else {
+      for (let t = maxT; t >= 0; t--) {
+        const list = shown.filter(n => tier(n.id) === t).sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+        if (!list.length) continue;
+        html += `<div class="tsec"><span class="tier">${t}</span>Stufe ${t}${TIERNAME(t) ? ` · ${TIERNAME(t)}` : ''}<span class="n">${list.length}</span></div>
+          <div class="ptable">${list.map(n => tile(n, k++)).join('')}</div>`;
+      }
+    }
+  } else {
+    let groups;
+    if (!hasCat) groups = Object.entries(TYPES).map(([t, info]) => [PLURAL[t], info.color, NODES.filter(n => n.type === t)]);
+    else if (cat === 'Alle') groups = CAT_ORDER.map(c => [c, null, NODES.filter(n => n.category === c)]);
+    else groups = Object.entries(TYPES).map(([t, info]) => [PLURAL[t], info.color, pool.filter(n => n.type === t)]);
+    html = groups.filter(g => g[2].length).map(([label, color, list]) => `
+      <div class="tsec">${color ? `<span class="tdot" style="--c:${color}"></span>` : ''}${label}<span class="n">${list.length}</span></div>
+      <div class="ptable">${list.sort(sortT).map(n => tile(n, k++)).join('')}</div>`).join('');
+  }
+  $('#bytype').innerHTML = html;
+  $('#bytype').querySelectorAll('[data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs', b));
+  $('#bytype').querySelectorAll('[data-cell]').forEach(b => b.onclick = () => {
+    CELL = CELL === b.dataset.cell ? null : b.dataset.cell; buzz(6); renderTable(CAT);
+    const sec = $('#bytype .tsec'); sec && sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('#bytype').querySelector('[data-clear]')?.addEventListener('click', () => { CELL = null; renderTable(CAT); });
   fitText($('#bytype'));
 }
+document.querySelectorAll('#pview button').forEach(b => b.onclick = () => { PVIEW = b.dataset.m; CELL = null; renderTable(CAT); });
 
 function renderHome() {
   renderHero();
@@ -159,17 +204,17 @@ function renderHome() {
     const n = BY_ID[id], a = ancestors(id).size;
     return `<button class="feat" data-id="${id}" style="--c:${col(id)};animation-delay:${i * 50}ms">
       <span class="top"><span>${String(tier(id)).padStart(2, '0')}</span><span>${TYPES[n.type].label}</span></span>
-      <span class="fsym ${isLong(id) ? 'long' : ''}">${sym(id)}</span><b>${esc(hy(n.name))}</b><small>${a} Bausteine · Stufe ${tier(id)}</small></button>`;
+      <span class="fsym ${isLong(id) ? 'long' : ''}">${symHTML(id)}</span><b>${esc(hy(n.name))}</b><small>${a} Bausteine · Stufe ${tier(id)}</small></button>`;
   }).join('');
   $('#total').textContent = `${NODES.length} Dinge`;
   renderTable('Alle');
-  document.querySelectorAll('#home [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
+  document.querySelectorAll('#home [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs', b));
   const q = $('#q');
   q.oninput = () => {
     const s = q.value.trim().toLowerCase();
     const hits = s ? NODES.filter(n => n.name.toLowerCase().includes(s) || sym(n.id).toLowerCase() === s).slice(0, 8) : [];
     $('#results').innerHTML = hits.map((n, i) => `<button class="res" data-id="${n.id}" style="animation-delay:${i * 30}ms">${med(n.id)}<b>${esc(hy(n.name))}</b><small>${TYPES[n.type].label} · Stufe ${tier(n.id)}</small></button>`).join('');
-    document.querySelectorAll('#results [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs'));
+    document.querySelectorAll('#results [data-id]').forEach(b => b.onclick = () => go(b.dataset.id, 'needs', b.querySelector('.med')));
     fitText($('#results'));
   };
 }
@@ -626,7 +671,27 @@ vp.addEventListener('pointermove', e => {
     S.tx = mx - (mx - startT.tx) * ns / startScale; S.ty = my - (my - startT.ty) * ns / startScale; S.scale = ns; apply();
   }
 });
-const up = e => { ptrs.delete(e.pointerId); };
+// Schwung: nach dem Loslassen gleitet die Ansicht sanft aus
+let vel = { x: 0, y: 0, t: 0 }, glide = 0;
+vp.addEventListener('pointermove', e => {
+  if (ptrs.size !== 1 || !moved) return;
+  const now = performance.now(), dt = Math.max(1, now - vel.t);
+  vel = { x: 0.8 * (e.movementX / dt) + 0.2 * vel.x, y: 0.8 * (e.movementY / dt) + 0.2 * vel.y, t: now };
+});
+const up = e => {
+  const wasPan = ptrs.size === 1 && moved;
+  ptrs.delete(e.pointerId);
+  if (!wasPan || performance.now() - vel.t > 80) return;
+  let vx = vel.x * 16, vy = vel.y * 16;
+  cancelAnimationFrame(glide);
+  const stepG = () => {
+    vx *= 0.92; vy *= 0.92;
+    if (Math.hypot(vx, vy) < 0.3) return;
+    S.tx += vx; S.ty += vy; apply(); glide = requestAnimationFrame(stepG);
+  };
+  glide = requestAnimationFrame(stepG);
+};
+vp.addEventListener('pointerdown', () => cancelAnimationFrame(glide));
 vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
 vp.addEventListener('wheel', e => {
   e.preventDefault(); cancelAnimationFrame(camAnim);
@@ -636,6 +701,25 @@ vp.addEventListener('wheel', e => {
 }, { passive: false });
 
 // ---------------------------------------------------------------- Detailblatt
+// Mini-Baum: Bestandteile fliessen sichtbar ins Ding (wie die Szene auf der Startseite)
+function miniTree(id) {
+  const n = BY_ID[id], ins = [...(n.needs || []), ...(n.tools || [])].slice(0, 6);
+  if (!ins.length || n.safety === 1) return '';
+  const W = 330, H = 178, top = 6, gy = 98, step = W / ins.length, mw = Math.min(64, step - 6);
+  const tx = W / 2, ty = top + 46;
+  const paths = ins.map((k, i) => {
+    const x = step * i + step / 2, y = gy;
+    return { k, x, d: `M${x},${y} C${x},${y - 34} ${tx},${ty + 34} ${tx},${ty}`, tool: (n.tools || []).includes(k) };
+  });
+  return `<div class="mini"><div class="mstage" style="width:${W}px;height:${H}px">
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${paths.map((p, i) => `<linearGradient id="mg${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${gy}" x2="0" y2="${ty}"><stop offset="0" stop-color="${col(p.k)}"/><stop offset="1" stop-color="${col(id)}"/></linearGradient>`).join('')}</defs>
+      ${paths.map((p, i) => `<path d="${p.d}" stroke="url(#mg${i})" class="${p.tool ? 'tool' : ''}" style="animation-delay:${200 + i * 70}ms"/>
+        ${p.tool ? '' : `<circle r="2.4" fill="${col(p.k)}"><animateMotion dur="2.2s" begin="${(i * 0.35).toFixed(2)}s" repeatCount="indefinite" path="${p.d}"/></circle>`}`).join('')}
+    </svg>
+    <span class="mtop" style="left:${tx}px;top:${top}px">${med(id)}</span>
+    ${paths.map((p, i) => `<button class="min" data-go="${p.k}" style="left:${p.x}px;top:${gy}px;width:${mw}px;animation-delay:${i * 50}ms">${med(p.k, 'xs')}<small>${esc(hy(BY_ID[p.k].name))}</small></button>`).join('')}
+  </div></div>`;
+}
 const chip = id => `<button class="chip" data-go="${id}">${med(id, 'xs')}<span>${esc(hy(BY_ID[id].name))}</span></button>`;
 function openSheet(id) {
   const n = BY_ID[id], t = TYPES[n.type], used = USED_BY[id] || [];
@@ -644,6 +728,7 @@ function openSheet(id) {
     <div class="dhead">${med(id, 'big')}
       <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(hy(n.name))}</h3></div></div>
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
+    ${miniTree(id)}
     <p class="desc">${esc(n.desc || '')}</p>
     ${n.auto ? `<span class="autonote">${n.checked ? 'Automatisch erstellt · unabhängig nachgeprüft' : 'Automatisch erstellt · Nachprüfung ausstehend'}</span>` : ''}
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}
@@ -658,7 +743,7 @@ function openSheet(id) {
       <button class="btn primary" data-tree="needs">Was es braucht</button>
       <button class="btn" data-tree="leads">Was daraus entsteht</button>
     </div>`;
-  $('#sheetbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeSheet(); go(b.dataset.go, S.mode || 'needs'); });
+  $('#sheetbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, S.mode || 'needs', b.querySelector('.med')));
   $('#sheetbody').querySelectorAll('[data-tree]').forEach(b => b.onclick = () => { closeSheet(); go(id, b.dataset.tree); });
   $('#scrim').classList.remove('hidden');
   fitText($('#sheetbody'));
@@ -672,7 +757,25 @@ $('#sheet').addEventListener('touchstart', e => { sy0 = $('#sheet').scrollTop <=
 $('#sheet').addEventListener('touchmove', e => { if (sy0 !== null && e.touches[0].clientY - sy0 > 70) { sy0 = null; closeSheet(); } }, { passive: true });
 
 // ---------------------------------------------------------------- Navigation
-function go(id, mode) { location.hash = `#/${id}/${mode}`; }
+// Navigation mit fliessendem Übergang: die angetippte Kachel verwandelt sich in die Hauptkarte
+const canVT = () => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(id, mode, src) {
+  const hash = `#/${id}/${mode}`;
+  if (!src || !canVT()) { location.hash = hash; return; }
+  src.style.viewTransitionName = 'ur-hero';
+  const vt = document.startViewTransition(() => {
+    src.style.viewTransitionName = '';
+    history.pushState(null, '', hash);
+    route();
+    const root = $('#cards .card.root');
+    if (root) { root.style.animation = 'none'; root.style.viewTransitionName = 'ur-hero'; }
+  });
+  vt.finished.finally(() => { const r = $('#cards .card.root'); if (r) r.style.viewTransitionName = ''; });
+}
+function goHome() {
+  if (!canVT()) { location.hash = ''; return; }
+  document.startViewTransition(() => { history.pushState(null, '', location.pathname + location.search); route(); });
+}
 function route() {
   if ($('#sheet').classList.contains('open')) closeSheet();
   const [, id, mode] = location.hash.split('/');
@@ -681,6 +784,8 @@ function route() {
     clearTimeout(tourTimer); S.tour = null; $('#tree').classList.remove('touring'); $('#tour').classList.add('hidden');
     S.root = id; S.mode = mode === 'leads' ? 'leads' : 'needs';
     S.open = new Set([id]); S.edgeKeys = new Set();
+    let visits = 0; try { visits = +localStorage.getItem('ur_visits') || 0; localStorage.setItem('ur_visits', visits + 1); } catch {}
+    $('#tree').classList.toggle('nolegend', visits >= 3);
     renderTree(); home();
     setTimeout(() => hint(true), 1400);
   } else {
@@ -689,7 +794,7 @@ function route() {
     fitText($('#home'));
   }
 }
-$('#back').onclick = () => { closeSheet(); location.hash = ''; };
+$('#back').onclick = () => { closeSheet(); goHome(); };
 $('#fit').onclick = fit;
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => go(S.root, b.dataset.m));
 $('#legend').innerHTML = Object.values(TYPES).map(t => `<span><span class="tdot" style="--c:${t.color}"></span>${t.label}</span>`).join('') + '<span><span class="dash"></span>Werkzeug</span>';

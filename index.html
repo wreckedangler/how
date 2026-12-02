@@ -3,10 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f4f1ea">
+  <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11100d" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ursprung">
+  <link rel="preload" href="fonts/fraunces.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/inter.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -36,6 +40,7 @@
     <section>
       <div class="sechead"><h2>Periodensystem der Dinge</h2><span id="total"></span></div>
       <p class="hint">Die kleine Zahl oben links ist die <b>Stufe</b>: wie viele Verarbeitungsschritte mindestens zwischen dem Ding und der Natur liegen.</p>
+      <div class="seg pview" id="pview" data-m="stufe"><button data-m="stufe">Nach Stufe</button><button data-m="bereich">Nach Bereich</button></div>
       <div id="cats" class="cats"></div>
       <div id="bytype"></div>
     </section>
