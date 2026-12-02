@@ -1,0 +1,25 @@
+.unitbody {max-width:740px}
+.unitbody section {margin:22px 0;padding:clamp(16px,3vw,26px);background:var(--grain),var(--card);border:1px solid var(--line2);border-radius:18px}
+.unitbody h2 {font:500 clamp(22px,4vw,30px)/1.15 var(--serif);margin:0 0 .5em}
+.unitbody p,.unitbody li {line-height:1.55}.unitbody a:not(.pillbtn){text-decoration:underline}
+.unitactions,.bank {display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.bank button,.bank>span,.branches button {display:inline-flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--line2);border-radius:12px;padding:8px 12px;background:var(--card)}
+.bank [aria-pressed=true] {outline:2px solid var(--ink)}
+.branches {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.branches>div {border-top:2px solid var(--ink3);padding-top:7px}
+.branches small {display:block;margin-bottom:7px}.branches button{width:100%;justify-content:center;flex-wrap:wrap}.branches>div:nth-child(2){border-top-style:dashed}
+.unitbody details summary {cursor:pointer;padding:10px 0;font-weight:650}
+.unitbody button:disabled {cursor:default}
+@media(max-width:480px){.branches{grid-template-columns:1fr}.branches>div{display:grid;grid-template-columns:1fr 1fr;align-items:center}}
+@page{size:A4;margin:15mm}
+@media print{
+  :root{color-scheme:light;--ink:#181611;--card:white;--ink2:#39352f;--line2:#a69f94}
+  *{box-shadow:none!important}html,body,.workshop{background:white!important;color:#181611!important}
+  .workshop{padding:0;max-width:none}.brand,.learnnav,.crumb{display:none!important}
+  .learnhead{margin:0 0 5mm}.learnhead p{margin:0 0 2mm;font-size:10pt}.learnhead h1{font-size:23pt}
+  .unitbody{max-width:none;font-size:10pt}.unitbody section{margin:0 0 4mm;padding:0;border:0;background:white;break-inside:avoid}
+  .unitbody h2{font-size:14pt}.unitbody p,.unitbody li{line-height:1.35;margin:2mm 0}
+  .unitbody ol{padding-left:6mm}.sketch,.write{border:1px solid #b7b3aa;height:23mm}.sketch.large{height:34mm}
+  .branches{grid-template-columns:repeat(3,1fr);margin:3mm 0}.branches>div{display:block}.write{height:12mm}
+  .bank>span{border:1px dashed #888;padding:3mm}.bank{margin:2mm 0}
+}

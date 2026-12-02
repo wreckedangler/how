@@ -1,0 +1,40 @@
+export const units = {
+  brot: {
+    title: 'Vom Korn zum Brot', question: 'Wer hat die Löcher ins Brot gemacht?',
+    material: 'Eine aufgeschnittene Brotscheibe, Papier und Stifte. Zum Betrachten genügt ein Stück für die Klasse.',
+    goal: 'Die Kinder unterscheiden Rohstoff, Werkzeug und Mahlprodukt. Sie erklären die Poren im Brot mit Gasblasen im Teig.',
+    observe: 'Schau die Schnittfläche eines Brotes genau an. Zeichne zwei verschieden grosse Poren. Wie könnte der freie Platz entstanden sein?',
+    story: 'Zwischen Mahlsteinen zerbrechen Getreidekörner zu Mehl. Im Teig bilden Hefen beim Gären Gas. Der Teig hält einen Teil davon in Blasen fest. Beim Backen wird die Krume um die Blasen fest.',
+    tree: 'Was passiert beim Mahlen?', labels: ['Das wird zerkleinert', 'Das hilft beim Mahlen', 'Das entsteht beim Mahlen'],
+    cards: ['getreide','muehle','mehl'], hints: ['Suche die Körner, die in die Mühle kommen.', 'Was kann die nächste Gruppe nochmals verwenden?', 'Welches feine Pulver kommt aus der Mühle?'],
+    pair: 'Lege den Mahlweg. Erkläre deinem Gegenüber, warum der Mahlstein bei der Mühle bleibt. Tauscht die Rollen. Erzählt gemeinsam, wie es vom Mehl bis zur lockeren Krume weitergeht.',
+    exit: 'Zeichne dieselbe Gasblase im aufgehenden Teig und später in einer Brotscheibe. Erkläre, wann sie entsteht und warum du ihren Platz nach dem Backen siehst.',
+    example: '«Beim Gären entsteht Gas im Teig. Es sammelt sich in Blasen. Beim Backen wird das Brot um die Blasen fest.»',
+    misconception: '«Der Ofen sticht die Löcher hinein.» Frage nach: Was könnte man im Teig schon vor dem Backen beobachten?',
+    criterion: 'Das Kind nennt Gasbildung vor dem Backen und beschreibt, wie daraus eine Pore in der Krume wird.',
+    later: 'Beim Papierschöpfen liegen Wasser, Faserbrei und ein Sieb bereit. Was bleibt im fertigen Blatt? Welches Ding kann morgen wieder helfen? Begründe wie beim Mahlstein.',
+    laterAnswer: 'Die Fasern bilden das Blatt. Das Sieb hält die Fasern zurück und lässt sich erneut benutzen. Der grösste Teil des Wassers läuft ab oder verdunstet.',
+    family: 'Schneidet beim nächsten Frühstück ein Brötchen auf. Das Kind sucht eine Pore und erzählt ihren Weg zurück in den Teig. Fragt danach: Wo war das Korn, bevor es Mehl wurde?',
+    curriculum: 'NMG.6.3.b nennt Getreide und Brot als Beispiel. Für Zyklus 2 liegt der Schwerpunkt hier auf dem eigenen Darstellen und Erklären des Produktionswegs (NMG.6.3.d).',
+    next: 'papier', nextLabel:'Wie wird aus Fasern Papier?'
+  },
+  leinen: {
+    title:'Vom Flachs zum Stoff', question:'Wie wird aus einer Pflanze ein Tuch?',
+    material:'Ein gewebtes Küchentuch, ein gestricktes T-Shirt oder ein Strickstück, zwei verschiedenfarbige Stifte und Papier. Eine Lupe hilft bei feinen Textilien.',
+    goal:'Die Kinder unterscheiden Spinnen und Weben. An einem Gewebe zeigen sie zwei sich kreuzende Fadenrichtungen.',
+    observe:'Betrachte ein Küchentuch und ein Strickstück aus der Nähe. Wo erkennst du Fäden, die sich kreuzen? Wo findest du kleine Maschen? Skizziere, was du tatsächlich siehst.',
+    story:'Aus dem Flachsstängel lassen sich lange Fasern gewinnen. Beim Spinnen werden Fasern zu einem Faden verdreht. Auf dem Webstuhl sind Kettfäden gespannt. Ein Schussfaden läuft quer dazu. So entsteht aus Fäden eine Fläche.',
+    tree:'Was passiert beim Weben?', labels:['Das wird verwoben','Das hält die Kettfäden gespannt','Das entsteht beim Weben'],
+    cards:['faden','webstuhl','stoff'], hints:['Gesucht ist ein langer, dünner Strang aus versponnenen Fasern.','Suche den Rahmen, der beim Weben steht.','Was kannst du nach dem Weben als Fläche ausbreiten?'],
+    pair:'Lege den Webweg. Eine Person zeigt mit dem Finger den Weg eines Fadens durch das Küchentuch. Die andere beschreibt die zweite Fadenrichtung. Tauscht die Rollen und vergleicht das Muster mit dem Strickstück.',
+    exit:'Zeichne vier Kettfäden und einen Schussfaden mit zwei Farben. Markiere, wo der Schuss über und unter den Kettfäden verläuft. Erkläre, was zuvor beim Spinnen geschehen ist.',
+    example:'«Beim Spinnen verdrehe ich Fasern zu einem Faden. Beim Weben kreuzt ein Faden die gespannten Fäden. So bekomme ich eine Fläche.»',
+    misconception:'«Weben und Spinnen ist dasselbe.» Frage nach: Was hältst du nach dem Spinnen in der Hand? Was kannst du nach dem Weben ausbreiten?',
+    criterion:'Das Kind ordnet dem Spinnen den Faden und dem Weben die Fläche zu. Seine Skizze zeigt zwei sich kreuzende Fadensysteme.',
+    later:'Ein Schal zeigt Reihen kleiner ineinanderhängender Schlaufen. Ein Taschentuch zeigt zwei Fadenrichtungen im Gitter. Welches Stück würdest du am Webstuhl herstellen? Woran erkennst du es?',
+    laterAnswer:'Das Taschentuch zeigt Kett- und Schussfäden. Beim beschriebenen Schal greifen Maschen ineinander. Die Struktur liefert den Hinweis, auch wenn beide Stücke weich sind.',
+    family:'Sucht zu Hause ein gewebtes Tuch. Folgt mit zwei Fingern den beiden Fadenrichtungen. Sucht danach am Ärmel oder an einer Socke nach Maschen. Welches Muster könnt ihr besser erkennen?',
+    curriculum:'Vorgeschlagener Bezug für Zyklus 2: Die Kinder stellen einen Produktionsprozess am Beispiel Flachs, Faden und Leinenstoff selbst dar (NMG.6.3.d).',
+    next:'papier', nextLabel:'Was wird aus einem alten Leinentuch?'
+  }
+};

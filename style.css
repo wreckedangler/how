@@ -493,3 +493,12 @@ html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; 
 .brand { gap: 11px; }
 .brand .mark { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 3px 10px rgba(28, 26, 22, .28); }
 .brand .wm { font-family: var(--serif); font-weight: 500; font-size: 21px; letter-spacing: -.02em; }
+
+.learn-entry a { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px 24px; background:var(--grain),linear-gradient(120deg,var(--card),var(--paper2)); border:1px solid var(--line2); border-radius:20px; box-shadow:var(--s1); color:var(--ink); text-decoration:none }
+.learn-entry a>span { display:grid; gap:6px }
+.learn-entry small { font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:var(--ink2) }
+.learn-entry strong { font:500 clamp(24px,5vw,35px)/1.15 var(--serif) }
+.learn-entry strong em { color:color-mix(in srgb,var(--ink) 50%,#b8892c) }
+.learn-entry span span { font-size:13px; color:var(--ink2) }
+.learn-entry b { font-size:24px }
+.learned-tick { position:absolute; top:4px; right:6px; color:var(--d); font-size:12px }

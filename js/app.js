@@ -1,62 +1,13 @@
+import { atlasGraphics, esc, hy, fitText } from './atlas-graphics.js';
 import { NODES, BY_ID, TYPES, inputsOf, USED_BY, FEATURED, SYM, PLURAL, load } from './store.js';
 
 // Mit Zwischenspeicher sofort starten, sonst Platzhalter zeigen, bis die Daten da sind
 const BOOT = load();
 if (!BOOT.cached) await BOOT.refresh;
 
+const { col, sym, symHTML, isLong, tier, med, tile, resetTiers } = atlasGraphics(id => BY_ID[id], id => SYM[id]);
 const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
-const col = id => TYPES[BY_ID[id].type].color;
-const sym = id => SYM[id] || BY_ID[id].name.slice(0, 2);
-// Formeln: tiefgestellte Ziffern mit den Ziffern der Schrift setzen (Fraunces hat keine ₂-Zeichen)
-const SUBS = '₀₁₂₃₄₅₆₇₈₉';
-const symHTML = id => esc(sym(id)).replace(/[₀-₉]+/g, m => `<sub>${[...m].map(c => SUBS.indexOf(c)).join('')}</sub>`).replace(/⁻/g, '<sup>−</sup>');
-const isLong = id => sym(id).replace(/[₀-₉()]/g, '').length > 3 || sym(id).length > 4;
-// Deutsche Silbentrennung (vereinfacht): weiche Trennstellen an Silbengrenzen, damit lange Wörter
-// wie «Verbrennungsmotor» sauber umbrechen statt abgeschnitten zu werden.
-const VOW = 'aeiouäöüyAEIOUÄÖÜY';
-const DIGRAPH = ['sch', 'ch', 'ck', 'ph', 'th', 'qu', 'ie', 'ei', 'ai', 'au', 'eu', 'äu'];
-const ONSET = new Set(['bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gr', 'kl', 'kr', 'pl', 'pr', 'tr', 'pf', 'zw', 'schl', 'schr', 'schw', 'schm', 'schn', 'str', 'spr', 'st']);
-function sylWord(w) {
-  if (w.length < 6 || /[^A-Za-zÄÖÜäöüß]/.test(w)) return w;
-  const t = [];
-  for (let i = 0; i < w.length;) {
-    const d = DIGRAPH.find(g => w.slice(i, i + g.length).toLowerCase() === g);
-    t.push(w.slice(i, i + (d ? d.length : 1))); i += d ? d.length : 1;
-  }
-  const v = x => VOW.includes(x[0]);
-  const cut = new Set();
-  for (let k = 1; k < t.length - 1; k++) {
-    if (v(t[k]) || !v(t[k + 1])) continue;           // Konsonant vor Vokal = Silbenanfang
-    let at = k;
-    if (k >= 2 && !v(t[k - 1]) && ONSET.has((t[k - 1] + t[k]).toLowerCase())) at = k - 1; // «bren», «pfei»
-    if (!t.slice(0, at).some(v)) continue;            // vorne braucht es einen Vokal
-    const pre = t.slice(0, at).join('').length, post = w.length - pre;
-    if (pre >= 3 && post >= 3) cut.add(at);
-  }
-  return t.map((x, i) => (cut.has(i) ? '­' : '') + x).join('');
-}
-// Zusammengesetzte Wörter zuerst in ihre Teile zerlegen (Dampf|lokomotive), dann Silben je Teil
-const PARTS = ['lokomotive','anlage','maschine','apparat','gestein','stein','stoff','farb','ofen','eisen','säure','pfeife','tiegel','motor','zelle','faser',
-  'draht','faden','flasche','pulver','pumpe','reaktor','platte','schirm','kessel','turbine','sprecher','bohnen','blätter','pflanzen','fass','presse','brett',
-  'rübe','garn','nadel','pfanne','topf','bürste','tüte','schiff','wolle','kohle','erz','lauge','beton','glas','silizium','kalk','asche','haut','sieb','stuhl',
-  'form','balg','teig','zange','hammer','birne','säule','schwert','sand','fett','öl','wachs','harz','schimmel','kautschuk','russ','gummi','salz','zucker',
-  'milch','mehl','brot','wasser','luft','gas','dampf','strom','licht','bogen','grafie','leiter','kunst','dünger','wafer','chip','akku','zeug','werk','rad',
-  'bank','stahl','blech','guss','druck','presse','schmelz','spritz','giess','dreh','rohr','glanz','gold','silber','kupfer','zinn','zink','blei','papier','leder','cracker'];
-function splitCompound(w) {
-  const lw = w.toLowerCase();
-  for (const p of [...PARTS].sort((a, b) => b.length - a.length)) {
-    if (lw.endsWith(p) && w.length - p.length >= 3) {
-      const head = w.slice(0, w.length - p.length), tail = w.slice(w.length - p.length);
-      return [...splitCompound(head), tail];
-    }
-  }
-  return [w];
-}
-const hyWord = w => (w.length < 8 ? w : splitCompound(w).map(sylWord).join('­'));
-const hy = name => name.split(/(\s|-)/).map(hyWord).join('');
-const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
 function closure(id, next) {
   const seen = new Set(), q = [id];
   while (q.length) for (const k of next(q.pop())) if (!seen.has(k)) { seen.add(k); q.push(k); }
@@ -66,15 +17,6 @@ function closure(id, next) {
 const isTool = id => BY_ID[id].type === 'tool';
 const ancestors = id => closure(id, x => (x === id || !isTool(x) ? inputsOf(BY_ID[x]) : []));
 const descendants = id => closure(id, x => USED_BY[x] || []);
-const TIER = {};
-// Stufe = Verarbeitungsschritte entlang der Bestandteile (Werkzeuge verlängern die Kette nicht)
-const tier = id => {
-  if (id in TIER) return TIER[id];
-  const n = BY_ID[id], needs = n.needs || [];
-  return (TIER[id] = needs.length ? 1 + Math.max(...needs.map(tier)) : (n.tools || []).length ? 1 : 0);
-};
-
-const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${symHTML(id)}</em></span>`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Medaillon fängt kurz Licht wie eine Metallplakette
 function glint(el, delay = 0) {
@@ -97,39 +39,6 @@ const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14
 
 // ---------------------------------------------------------------- Passform: nichts darf überstehen
 // Misst jedes Kürzel und jeden Namen in seiner Kachel und verkleinert die Schrift, bis es passt.
-const FIT = [
-  ['.med em', el => el.parentElement.clientWidth * 0.8, 6],
-  ['.el em', el => el.parentElement.clientWidth - 12, 9],
-  ['.el span', el => el.clientWidth, 9, true],
-  ['.feat .fsym', el => el.parentElement.clientWidth - 28, 18],
-  ['.card:not(.basis) b', el => el.clientWidth, 12, true],
-  ['.card.basis b', el => el.clientWidth, 9],
-  ['.card:not(.basis) small', el => el.clientWidth, 9, true],
-  ['.card.basis small', el => el.clientWidth, 8],
-  ['.heroviz .node', () => 200, 10],
-  ['.bartitle b', el => el.clientWidth, 13],
-  ['.res b', el => el.parentElement.clientWidth - 150, 12, true],
-];
-const textW = el => {
-  const r = document.createRange(); r.selectNodeContents(el);
-  const k = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1; // Zoom des Baums herausrechnen
-  return r.getBoundingClientRect().width / (k || 1);
-};
-function fitText(scope = document) {
-  for (const [sel, max, min, wrap] of FIT) for (const el of scope.querySelectorAll(sel)) {
-    if (!el.offsetParent && el.offsetWidth === 0) continue;
-    el.style.fontSize = ''; el.classList.remove('wrap');
-    let fs = parseFloat(getComputedStyle(el).fontSize), lim = max(el), guard = 40;
-    while (textW(el) > lim - 1 && fs > min && guard--) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
-    // Passt es selbst klein nicht einzeilig: zweizeilig an der Wortfuge trennen statt abschneiden
-    if (wrap && textW(el) > lim - 1) {
-      el.style.fontSize = ''; el.classList.add('wrap');
-      // Auch umgebrochen zu lang (z. B. drei Zeilen nötig): Schrift weiter verkleinern
-      let f2 = parseFloat(getComputedStyle(el).fontSize), g2 = 30;
-      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && f2 > min - 1.5 && g2--) { f2 -= 0.5; el.style.fontSize = f2 + 'px'; }
-    }
-  }
-}
 window.__fitText = fitText;
 
 // ---------------------------------------------------------------- Startseite
@@ -172,8 +81,6 @@ function heroCycle(on) {
 // Periodensystem: nach Kategorie gruppiert (oder nach Art, falls keine Kategorien vorhanden)
 const CAT_ORDER = ['Lebensmittel','Elektronik','Energie','Transport','Bau','Metall','Chemie','Kunststoff','Textil','Medizin','Kommunikation','Werkstatt','Landwirtschaft','Urtechnik','Alltag'];
 let CAT = 'Alle';
-const tile = (n, k) => `<button class="el ${n.type === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${col(n.id)};animation-delay:${Math.min(500, k * 10)}ms">
-  <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${symHTML(n.id)}</em><span>${esc(hy(n.name))}</span></button>`;
 let PVIEW = 'stufe', CELL = null, MATRIX_BUILT = false, matrixObs = null;
 const TIERNAME = t => (t === 0 ? 'Aus der Natur' : t === 1 ? 'Erste Verarbeitung' : t >= 8 ? 'Hochtechnologie' : '');
 function renderTable(cat) {
@@ -802,6 +709,7 @@ function openSheet(id, instant = false) {
       <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(hy(n.name))}</h3></div></div>
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     ${miniTree(id)}
+    <a class="pillbtn" href="lernen.html#ding/${encodeURIComponent(id)}">Dieses Ding üben →</a>
     <p class="desc">${esc(n.desc || '')}</p>
     <span class="autonote ${n.checked ? 'ok' : ''}">${n.checked ? '✓ Auf Vollständigkeit und Korrektheit geprüft' : 'Prüfung auf Vollständigkeit und Korrektheit ausstehend'}</span>
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}
@@ -899,6 +807,8 @@ $('#fit').onclick = fit;
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => go(S.root, b.dataset.m));
 $('#legend').innerHTML = Object.values(TYPES).map(t => `<span><span class="tdot" style="--c:${t.color}"></span>${t.label}</span>`).join('') + '<span><span class="dash"></span>Werkzeug</span>';
 window.addEventListener('hashchange', route);
+window.addEventListener('pageshow', e => { if (e.persisted) renderTable(CAT); });
+window.addEventListener('storage', e => { if (e.key?.startsWith('ursprung.lernen.v1.ding.')) renderTable(CAT); });
 let lastW = innerWidth;
 window.addEventListener('resize', () => {
   if (Math.abs(innerWidth - lastW) < 40) return;
@@ -912,7 +822,7 @@ document.fonts?.ready.then(() => fitText());
 // Frische Daten im Hintergrund: Startseite still aktualisieren, Baum beim nächsten Öffnen
 if (BOOT.cached) BOOT.refresh.then(changed => {
   if (!changed) return;
-  for (const k in TIER) delete TIER[k];
+  resetTiers();
   // Nur die Daten-Teile austauschen; Szene und Entdecken bleiben ruhig stehen
   $('#total').textContent = `${NODES.length} Dinge`;
   renderTable(CAT);
