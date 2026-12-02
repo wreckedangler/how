@@ -801,7 +801,7 @@ function openSheet(id, instant = false) {
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     ${miniTree(id)}
     <p class="desc">${esc(n.desc || '')}</p>
-    ${n.auto ? `<span class="autonote">${n.checked ? 'Automatisch erstellt · unabhängig nachgeprüft' : 'Automatisch erstellt · Nachprüfung ausstehend'}</span>` : ''}
+    <span class="autonote ${n.checked ? 'ok' : ''}">${n.checked ? '✓ Auf Vollständigkeit und Korrektheit geprüft' : 'Prüfung auf Vollständigkeit und Korrektheit ausstehend'}</span>
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}
     ${locked ? `<div class="safe"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Die Herstellung zeigen wir bewusst nur in der Übersicht: welche Stoffe beteiligt sind, aber keine Mengen und keine Arbeitsschritte.</span></div>` : ''}
     ${n.needs?.length ? `<div class="dsec">Braucht</div><div class="chips">${n.needs.map(chip).join('')}</div>`

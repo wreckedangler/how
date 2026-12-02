@@ -475,3 +475,4 @@ html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; 
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 .ttxt p .cnt { display: inline; font-family: inherit; font-size: inherit; letter-spacing: 0; }
+.autonote.ok { color: color-mix(in srgb, #5b8a5f 80%, var(--ink2)); }
