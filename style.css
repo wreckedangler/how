@@ -488,3 +488,8 @@ html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; 
 .feat.skel { background: var(--card); box-shadow: var(--s1), 0 0 0 1px var(--line); animation: none; }
 .feat.skel::after { display: none; }
 .pmatrix.skel .pm-row > b { background: none; }
+
+/* Wortmarke neben dem Zeichen */
+.brand { gap: 11px; }
+.brand .mark { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 3px 10px rgba(28, 26, 22, .28); }
+.brand .wm { font-family: var(--serif); font-weight: 500; font-size: 21px; letter-spacing: -.02em; }
