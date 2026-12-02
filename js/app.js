@@ -869,10 +869,14 @@ function goHome() {
   if (!canVT()) { location.hash = ''; return; }
   document.startViewTransition(() => { history.pushState(null, '', location.pathname + location.search); route(); });
 }
+let homeY = 0;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function route() {
   if ($('#sheet').classList.contains('open')) closeSheet();
   const [, id, mode] = location.hash.split('/');
   if (id && BY_ID[id]) {
+    // Stelle auf der Startseite merken, bevor sie ausgeblendet wird
+    if (!$('#home').classList.contains('hidden')) homeY = scrollY;
     $('#home').classList.add('hidden'); $('#tree').classList.remove('hidden');
     clearTimeout(tourTimer); S.tour = null; $('#tree').classList.remove('touring'); $('#tour').classList.add('hidden');
     S.root = id; S.mode = mode === 'leads' ? 'leads' : 'needs';
@@ -883,8 +887,11 @@ function route() {
     setTimeout(() => hint(true), 1400);
   } else {
     clearTimeout(partTimer); clearTimeout(tourTimer); S.tour = null;
+    const wasHidden = $('#home').classList.contains('hidden');
     $('#tree').classList.add('hidden'); $('#home').classList.remove('hidden');
     fitText($('#home'));
+    // Zurück an die Stelle, an der man war
+    if (wasHidden) { scrollTo(0, homeY); requestAnimationFrame(() => scrollTo(0, homeY)); }
   }
 }
 $('#back').onclick = () => { closeSheet(); goHome(); };
