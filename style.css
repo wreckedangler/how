@@ -378,10 +378,10 @@ svg { display: block; }
 }
 
 /* Fliessende Übergänge (View Transitions) */
-::view-transition-group(ur-hero) { animation-duration: .6s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); z-index: 50; }
+::view-transition-group(ur-hero) { animation-duration: .95s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); z-index: 50; }
 ::view-transition-old(ur-hero), ::view-transition-new(ur-hero) { height: 100%; object-fit: cover; }
-::view-transition-old(root) { animation: .32s cubic-bezier(.4, 0, 1, 1) both vt-out; }
-::view-transition-new(root) { animation: .42s cubic-bezier(0, 0, .2, 1) .08s both vt-in; }
+::view-transition-old(root) { animation: .45s cubic-bezier(.4, 0, 1, 1) both vt-out; }
+::view-transition-new(root) { animation: .6s cubic-bezier(0, 0, .2, 1) .15s both vt-in; }
 @keyframes vt-out { to { opacity: 0; transform: scale(.985); } }
 @keyframes vt-in { from { opacity: 0; transform: scale(1.015); } }
 
@@ -422,3 +422,56 @@ svg { display: block; }
 #tree.nolegend .tactions { bottom: calc(env(safe-area-inset-bottom) + 16px); }
 #tree.nolegend .hint2 { bottom: calc(env(safe-area-inset-bottom) + 70px); }
 .card.basis b, .card.basis small { white-space: nowrap; }
+
+/* ===================== Animationen Stufe 3 ===================== */
+/* Karte → Detailblatt: Medaillon fliegt, Blatt gleitet hoch */
+#sheet { view-transition-name: ur-sheet; }
+::view-transition-group(ur-med) { animation-duration: .7s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); z-index: 60; }
+::view-transition-group(ur-sheet) { animation-duration: .6s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); z-index: 40; }
+html.vt-sheet::view-transition-old(root) { animation: .3s ease both vt-fade-out; }
+html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/* Glanz auf Medaillons */
+.med::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, .75) 47%, rgba(255, 255, 255, .15) 55%, transparent 66%); transform: translateX(-130%); }
+.med.glint::after { animation: glint 1s cubic-bezier(.3, .7, .3, 1) forwards; }
+@keyframes glint { 0% { opacity: 1; transform: translateX(-130%); } 100% { opacity: 1; transform: translateX(130%); } }
+
+/* Plus dreht sich zum Minus */
+.tog.flip { animation: tflip .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tflip { from { transform: rotate(-180deg) scale(.5); } }
+
+/* Startszene wechselt */
+.heroviz .hp { stroke-dasharray: 260; stroke-dashoffset: 260; animation: draw .9s cubic-bezier(.45, 0, .2, 1) forwards; opacity: .55; }
+.heroviz .hdot { opacity: 0; animation: fade .5s 1.1s forwards; }
+.heroviz .stage { transition: opacity .35s, transform .35s var(--ease); }
+.heroviz.swap .stage { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(.98); }
+.heroviz .goal { animation: goalin .7s var(--ease) backwards; }
+@keyframes goalin { from { opacity: 0; transform: scale(.8); } }
+.hdots { display: inline-flex; gap: 4px; margin-right: 10px; vertical-align: 1px; }
+.hdots i { width: 5px; height: 5px; border-radius: 50%; background: var(--line2); transition: background .3s, width .3s; }
+.hdots i.on { width: 14px; border-radius: 3px; background: var(--ink3); }
+
+/* Periodensystem wächst von unten nach oben */
+.pmatrix:not(.built) .pc i, .pmatrix:not(.built) .pc small, .pmatrix:not(.built) .pm-row > b { opacity: 0; }
+.pmatrix.built .pc i { animation: dotin .5s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--r) * 150ms + var(--k) * 22ms + 100ms); }
+.pmatrix.built .pc small, .pmatrix.built .pm-row > b { animation: fade .4s backwards; animation-delay: calc(var(--r) * 150ms + 200ms); }
+.pmatrix.built.quick .pc i { animation-delay: calc(var(--r) * 35ms + var(--k) * 8ms); animation-duration: .3s; }
+.pmatrix.built.quick .pc small, .pmatrix.built.quick .pm-row > b { animation-delay: calc(var(--r) * 35ms); }
+@keyframes dotin { from { opacity: 0; transform: scale(.2) translateY(6px); } }
+
+/* Reise-Finale */
+#edges.finale .e.hl { stroke-width: 2.4; opacity: 1; }
+#edges.finale .halo.hl { opacity: .45; }
+.card.celebrate { animation: celebrate 1.2s var(--ease); }
+@keyframes celebrate { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.ttxt .cnt { font-weight: 700; color: var(--ink); font-feature-settings: "tnum"; }
+
+/* Bewegung reduzieren: alles ruhig, nur Überblendungen */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+.ttxt p .cnt { display: inline; font-family: inherit; font-size: inherit; letter-spacing: 0; }

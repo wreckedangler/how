@@ -73,6 +73,23 @@ const tier = id => {
 };
 
 const med = (id, cls = '') => `<span class="med ${cls} ${isLong(id) ? 'long' : ''} ${sym(id).length >= 3 ? 'mid' : ''}" style="--c:${col(id)}"><i>${tier(id)}</i><em>${symHTML(id)}</em></span>`;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Medaillon fängt kurz Licht wie eine Metallplakette
+function glint(el, delay = 0) {
+  if (!el || calm()) return;
+  setTimeout(() => { el.classList.remove('glint'); void el.offsetWidth; el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 1100); }, delay);
+}
+// Zahl zählt sanft hoch
+function countUp(el, to, ms = 800, delay = 0) {
+  if (!el) return;
+  if (calm() || to < 2) { el.textContent = to; return; }
+  el.textContent = '0';
+  setTimeout(() => {
+    const t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }, delay);
+}
 const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 
@@ -114,24 +131,40 @@ function fitText(scope = document) {
 window.__fitText = fitText;
 
 // ---------------------------------------------------------------- Startseite
-function renderHero() {
-  // Kleine Live-Szene: Sand + Pottasche + Feuer → Glas
-  const ins = [['sand', 14], ['pottasche', 62], ['feuer', 110]];
-  const gx = 250, gy = 50;
-  const paths = ins.map(([id, y]) => {
-    const x1 = 128, y1 = y + 22, x2 = gx - 4, y2 = gy + 31;
+// Startszene: wechselt alle paar Sekunden ihr Beispiel (Zutaten fliessen ins Ding)
+const HERO = [
+  { goal: 'glas', ins: ['sand', 'pottasche', 'feuer'] },
+  { goal: 'brot', ins: ['mehl', 'sauerteig', 'wasser'] },
+  { goal: 'bronze', ins: ['kupfer', 'zinn', 'holzkohle'] },
+  { goal: 'seife', ins: ['fett', 'lauge', 'salz'] },
+  { goal: 'papier', ins: ['stoff', 'leim', 'wasser'] },
+];
+let heroI = 0, heroTimer = 0;
+function heroStage(i) {
+  const H = HERO[i], ys = [14, 62, 110], gx = 250, gy = 50;
+  const paths = H.ins.map((id, k) => {
+    const x1 = 128, y1 = ys[k] + 22, x2 = gx - 4, y2 = gy + 31;
     return { id, d: `M${x1},${y1} C${x1 + 60},${y1} ${x2 - 60},${y2} ${x2},${y2}` };
   });
-  $('#heroviz').innerHTML = `<div class="stage">
-    <svg viewBox="0 0 340 168" width="340" height="168"><defs>${paths.map((p, i) => `<linearGradient id="hg${i}" x1="0" x2="1"><stop offset="0" stop-color="${col(p.id)}"/><stop offset="1" stop-color="${col('glas')}"/></linearGradient>`).join('')}</defs>
-      ${paths.map((p, i) => `<path d="${p.d}" stroke="url(#hg${i})" opacity=".55"/>
-        <circle r="2.6" fill="${col(p.id)}"><animateMotion dur="2.4s" begin="${i * .5}s" repeatCount="indefinite" path="${p.d}"/></circle>
-        <circle r="2" fill="${col(p.id)}" opacity=".6"><animateMotion dur="2.4s" begin="${i * .5 + 1.2}s" repeatCount="indefinite" path="${p.d}"/></circle>`).join('')}
+  return `<div class="stage">
+    <svg viewBox="0 0 340 168" width="340" height="168"><defs>${paths.map((p, k) => `<linearGradient id="hg${i}_${k}" x1="0" x2="1"><stop offset="0" stop-color="${col(p.id)}"/><stop offset="1" stop-color="${col(H.goal)}"/></linearGradient>`).join('')}</defs>
+      ${paths.map((p, k) => `<path class="hp" d="${p.d}" stroke="url(#hg${i}_${k})" style="animation-delay:${250 + k * 120}ms"/>
+        <circle r="2.6" fill="${col(p.id)}" class="hdot"><animateMotion dur="2.4s" begin="${k * .5}s" repeatCount="indefinite" path="${p.d}"/></circle>
+        <circle r="2" fill="${col(p.id)}" class="hdot" opacity=".6"><animateMotion dur="2.4s" begin="${k * .5 + 1.2}s" repeatCount="indefinite" path="${p.d}"/></circle>`).join('')}
     </svg>
-    ${ins.map(([id, y], i) => `<div class="node" style="left:24px;top:${y}px;animation-delay:${i * 90}ms">${med(id)}${esc(hy(BY_ID[id].name))}</div>`).join('')}
-    <div class="node goal" style="left:${gx}px;top:${gy - 12}px;animation-delay:320ms">${med('glas', 'big')}Glas</div>
-  </div><span class="cap">Live · tippen</span>`;
-  $('#heroviz').onclick = () => go('glas', 'needs', $('#heroviz .goal .med'));
+    ${H.ins.map((id, k) => `<div class="node" style="left:24px;top:${ys[k]}px;animation-delay:${k * 90}ms">${med(id)}${esc(hy(BY_ID[id].name))}</div>`).join('')}
+    <div class="node goal" style="left:${gx}px;top:${gy - 12}px;animation-delay:420ms">${med(H.goal, 'big')}${esc(hy(BY_ID[H.goal].name))}</div>
+  </div><span class="cap"><span class="hdots">${HERO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>Live · tippen</span>`;
+}
+function renderHero(i = heroI, animate = false) {
+  const box = $('#heroviz');
+  const put = () => { heroI = i; box.innerHTML = heroStage(i); fitText(box); glint(box.querySelector('.goal .med'), 900); };
+  if (animate && !calm()) { box.classList.add('swap'); setTimeout(() => { put(); box.classList.remove('swap'); }, 380); } else put();
+  box.onclick = () => go(HERO[heroI].goal, 'needs', box.querySelector('.goal .med'));
+}
+function heroCycle(on) {
+  clearInterval(heroTimer);
+  if (on) heroTimer = setInterval(() => { if (!document.hidden && !$('#home').classList.contains('hidden')) renderHero((heroI + 1) % HERO.length, true); }, 6500);
 }
 
 // Periodensystem: nach Kategorie gruppiert (oder nach Art, falls keine Kategorien vorhanden)
@@ -139,7 +172,7 @@ const CAT_ORDER = ['Lebensmittel','Elektronik','Energie','Transport','Bau','Meta
 let CAT = 'Alle';
 const tile = (n, k) => `<button class="el ${n.type === 'tool' ? 'tool' : ''}" data-id="${n.id}" style="--c:${col(n.id)};animation-delay:${Math.min(500, k * 10)}ms">
   <i>${tier(n.id)}</i><em class="${isLong(n.id) ? 'long' : ''}">${symHTML(n.id)}</em><span>${esc(hy(n.name))}</span></button>`;
-let PVIEW = 'stufe', CELL = null;
+let PVIEW = 'stufe', CELL = null, MATRIX_BUILT = false, matrixObs = null;
 const TIERNAME = t => (t === 0 ? 'Aus der Natur' : t === 1 ? 'Erste Verarbeitung' : t >= 8 ? 'Hochtechnologie' : '');
 function renderTable(cat) {
   CAT = cat;
@@ -154,13 +187,13 @@ function renderTable(cat) {
   if (PVIEW === 'stufe') {
     // Raster: Spalten = Art, Zeilen = Stufe (oben die komplexesten Dinge). Ergibt die «Pyramide» der Zivilisation.
     const types = Object.keys(TYPES), maxT = Math.max(0, ...pool.map(n => tier(n.id)));
-    let m = `<div class="pmatrix"><div class="pm-row pm-head"><span></span>${types.map(t => `<span style="--c:${TYPES[t].color}"><i></i>${TYPES[t].label}</span>`).join('')}</div>`;
+    let m = `<div class="pmatrix ${MATRIX_BUILT ? 'built quick' : ''}"><div class="pm-row pm-head"><span></span>${types.map(t => `<span style="--c:${TYPES[t].color}"><i></i>${TYPES[t].label}</span>`).join('')}</div>`;
     for (let t = maxT; t >= 0; t--) {
-      m += `<div class="pm-row"><b>${t}</b>` + types.map(ty => {
+      m += `<div class="pm-row" style="--r:${t}"><b>${t}</b>` + types.map(ty => {
         const items = pool.filter(n => tier(n.id) === t && n.type === ty), key = t + '|' + ty;
         if (!items.length) return '<span class="pc empty"></span>';
         return `<button class="pc ${CELL === key ? 'on' : ''}" data-cell="${key}" style="--c:${TYPES[ty].color}" aria-label="Stufe ${t}, ${TYPES[ty].label}: ${items.length}">
-          ${items.slice(0, 11).map(() => '<i></i>').join('')}${items.length > 11 ? `<small>+${items.length - 11}</small>` : ''}</button>`;
+          ${items.slice(0, 11).map((_, j) => `<i style="--k:${j}"></i>`).join('')}${items.length > 11 ? `<small>+${items.length - 11}</small>` : ''}</button>`;
       }).join('') + '</div>';
     }
     m += `<p class="pm-cap">Unten die Rohstoffe aus der Natur, oben die komplexesten Dinge. Jeder Punkt ist ein Ding – tippe auf ein Feld.</p></div>`;
@@ -195,11 +228,22 @@ function renderTable(cat) {
   });
   $('#bytype').querySelector('[data-clear]')?.addEventListener('click', () => { CELL = null; renderTable(CAT); });
   fitText($('#bytype'));
+  // Beim ersten Hineinscrollen wächst das Raster Zeile für Zeile von unten nach oben
+  const pm = $('#bytype .pmatrix');
+  if (pm && !MATRIX_BUILT) {
+    if (calm() || !('IntersectionObserver' in window)) { pm.classList.add('built', 'quick'); MATRIX_BUILT = true; }
+    else {
+      matrixObs?.disconnect();
+      matrixObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { pm.classList.add('built'); MATRIX_BUILT = true; matrixObs.disconnect(); } }, { threshold: 0.35 });
+      matrixObs.observe(pm);
+    }
+  }
 }
 document.querySelectorAll('#pview button').forEach(b => b.onclick = () => { PVIEW = b.dataset.m; CELL = null; renderTable(CAT); });
 
 function renderHome() {
-  renderHero();
+HERO.splice(0, HERO.length, ...HERO.filter(h => BY_ID[h.goal] && h.ins.every(k => BY_ID[k])));
+  renderHero(0); heroCycle(true);
   $('#featured').innerHTML = FEATURED.map((id, i) => {
     const n = BY_ID[id], a = ancestors(id).size;
     return `<button class="feat" data-id="${id}" style="--c:${col(id)};animation-delay:${i * 50}ms">
@@ -322,7 +366,7 @@ function cardParts(id, p) {
   else if (S.mode === 'needs' && m.type === 'tool' && inputsOf(m).length) sub = 'Werkzeug · eigener Baum';
   else sub = `${TYPES[m.type].label}${kc ? ` · ${S.mode === 'needs' ? 'aus' : 'für'} ${kc}` : ''}`;
   const open = S.tour ? false : S.open.has(id);
-  const tog = !isRoot && !p.basis && !S.tour && kc ? `<span class="tog ${open ? 'on' : ''}" data-tog="${id}">${open ? '−' : '+' + kc}</span>` : '';
+  const tog = !isRoot && !p.basis && !S.tour && kc ? `<span class="tog ${open ? 'on' : ''} ${S.flip === id ? 'flip' : ''}" data-tog="${id}">${open ? '−' : '+' + kc}</span>` : '';
   const cls = ['card', m.type === 'tool' ? 'tool' : '', isRoot ? 'root' : '', p.basis ? 'basis' : '', open ? 'isopen' : ''].join(' ');
   return { cls, html: `${med(id)}<span class="txt"><b>${esc(hy(m.name))}</b><small>${esc(sub)}</small></span>${m.safety ? LOCK : ''}${tog}` };
 }
@@ -411,6 +455,7 @@ function draw({ initial = false, from = null } = {}) {
     box.insertAdjacentHTML('beforeend', `<div class="docklabel" style="left:${(L.W - w) / 2}px;top:${L.dockY}px;width:${w}px;animation-delay:${settle + 200}ms">Grundstoffe · fast überall dabei</div>`);
   }
   fitText(box);
+  if (S.flip) { glint(box.querySelector(`.card[data-id="${S.flip}"] .med`), 150); S.flip = null; }
   $('#allbtn').textContent = S.open.size > 1 ? 'Alles zuklappen' : 'Alles aufklappen';
   $('#tourbtn').classList.toggle('hidden', mode !== 'needs' || !inputsOf(n).length);
 
@@ -430,13 +475,13 @@ function onCardTap(ev, id) {
   else select(id);
 }
 function expand(id) {
-  S.open.add(id); buzz(8); hint(false);
+  S.open.add(id); buzz(8); hint(false); S.flip = id;
   draw({ from: id });
   const ids = [id, ...kidsOf(id, S.mode).filter(k => S.L.pos.has(k))];
   setTimeout(() => camFocus(ids), 60);
 }
 function collapse(id) {
-  S.open.delete(id); buzz(5);
+  S.open.delete(id); buzz(5); S.flip = id;
   draw({ from: id });
   setTimeout(() => camFocus([id, S.root]), 60);
 }
@@ -504,6 +549,17 @@ function fit() {
 }
 
 function select(id) {
+  const src = document.querySelector(`#cards .card[data-id="${id}"] .med`);
+  if (src && canVT() && !S.tour) {
+    src.style.viewTransitionName = 'ur-med';
+    document.documentElement.classList.add('vt-sheet');
+    const vt = document.startViewTransition(() => { src.style.viewTransitionName = ''; doSelect(id, true); const m = $('#sheetbody .dhead .med'); if (m) m.style.viewTransitionName = 'ur-med'; });
+    vt.finished.finally(() => { document.documentElement.classList.remove('vt-sheet'); const m = $('#sheetbody .dhead .med'); if (m) m.style.viewTransitionName = ''; });
+    return;
+  }
+  doSelect(id, false);
+}
+function doSelect(id, instant) {
   S.sel = id;
   const svg = $('#edges');
   svg.classList.add('focus');
@@ -516,7 +572,7 @@ function select(id) {
   });
   document.querySelectorAll('#cards .card').forEach(c => { c.classList.toggle('dim', !linked.has(c.dataset.id)); c.classList.toggle('hl', c.dataset.id === id); });
   particles(hlIdx);
-  openSheet(id);
+  openSheet(id, instant);
 }
 function clearSel() {
   if (!S.sel) return;
@@ -549,6 +605,18 @@ const firstSentence = t => (t || '').split(/(?<=[.!?])\s/)[0];
 const STEP_MS = 5600;
 let tourTimer = 0;
 
+// Finale: alle Wege leuchten auf, Lichtpunkte fliessen von den Rohstoffen bis ins Ziel
+function finale() {
+  const svg = $('#edges');
+  svg.classList.add('finale');
+  svg.querySelectorAll('.e, .nub, .halo').forEach(p => p.classList.add('hl'));
+  document.querySelectorAll('#cards .card').forEach(c => c.classList.remove('dim'));
+  setTimeout(() => particles(S.L.edges.map((_, i) => i)), 250);
+  const root = $('#cards .card.root');
+  if (root) { root.classList.add('hl', 'celebrate'); glint(root.querySelector('.med'), 500); }
+  buzz([14, 70, 22]);
+  setTimeout(() => camFocus([...S.L.pos.keys()], { max: defScale(), ms: 1400 }), 200);
+}
 function startTour() {
   if (S.mode !== 'needs') return;
   closeSheet();
@@ -562,6 +630,7 @@ function tourStep(i, first = false) {
   const t = S.tour; if (!t) return;
   t.i = Math.max(0, Math.min(t.chain.length - 1, i));
   const id = t.chain[t.i], n = BY_ID[id], last = t.i === t.chain.length - 1;
+  $('#edges').classList.remove('finale');
   draw(first ? { initial: true } : { from: id });
   // Hervorheben: bisheriger Weg und aktuelle Zutaten
   const stamp = (t.stamp = (t.stamp || 0) + 1);
@@ -580,6 +649,7 @@ function tourStep(i, first = false) {
       c.classList.toggle('dim', !(onPath.has(cid) || kidsOf(id, 'needs').includes(cid)));
     });
     particles(idx);
+    if (last) finale();
   }, first ? 900 : 460);
   const focus = [id, ...kidsOf(id, 'needs').filter(k => S.L.pos.has(k))];
   if (t.chain[t.i + 1]) focus.push(t.chain[t.i + 1]);
@@ -592,12 +662,13 @@ function tourStep(i, first = false) {
   else {
     text = needs.length ? `Aus ${names(needs)} entsteht ${n.name}` : `${n.name} entsteht`;
     text += tools.length ? `, mit ${names(tools)}. ` : '. ';
-    text += last ? `Ziel erreicht: ${ancestors(id).size} Bausteine über ${tier(id)} Stufen.` : firstSentence(n.desc);
+    text += last ? `Ziel erreicht: §N§ Bausteine über ${tier(id)} Stufen.` : firstSentence(n.desc);
   }
   $('#tstep').textContent = `Schritt ${t.i + 1} von ${t.chain.length}`;
   $('#tmed').innerHTML = med(id);
   $('#tname2').textContent = hy(n.name);
-  $('#ttext').textContent = text;
+  $('#ttext').innerHTML = esc(text).replace('§N§', '<b class="cnt">0</b>');
+  if (last) countUp($('#ttext .cnt'), ancestors(id).size, 1200, first ? 600 : 1100);
   $('#tprev').disabled = t.i === 0;
   $('#tnext').textContent = last ? '↺' : '›';
   $('#tour').style.setProperty('--c', col(id));
@@ -721,7 +792,7 @@ function miniTree(id) {
   </div></div>`;
 }
 const chip = id => `<button class="chip" data-go="${id}">${med(id, 'xs')}<span>${esc(hy(BY_ID[id].name))}</span></button>`;
-function openSheet(id) {
+function openSheet(id, instant = false) {
   const n = BY_ID[id], t = TYPES[n.type], used = USED_BY[id] || [];
   const locked = n.safety === 1;
   $('#sheetbody').innerHTML = `
@@ -747,14 +818,34 @@ function openSheet(id) {
   $('#sheetbody').querySelectorAll('[data-tree]').forEach(b => b.onclick = () => { closeSheet(); go(id, b.dataset.tree); });
   $('#scrim').classList.remove('hidden');
   fitText($('#sheetbody'));
-  $('#sheet').scrollTop = 0;
-  requestAnimationFrame(() => $('#sheet').classList.add('open'));
+  const sh = $('#sheet');
+  sh.scrollTop = 0;
+  if (instant) { sh.style.transition = 'none'; sh.classList.add('open'); void sh.offsetWidth; requestAnimationFrame(() => (sh.style.transition = '')); }
+  else requestAnimationFrame(() => sh.classList.add('open'));
+  sh.querySelectorAll('.stats b').forEach((b, i) => countUp(b, +b.textContent, 700, (instant ? 450 : 250) + i * 90));
+  glint(sh.querySelector('.dhead .med'), instant ? 650 : 450);
 }
 function closeSheet() { $('#sheet').classList.remove('open'); $('#scrim').classList.add('hidden'); clearSel(); }
 $('#scrim').onclick = closeSheet;
-let sy0 = null;
-$('#sheet').addEventListener('touchstart', e => { sy0 = $('#sheet').scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-$('#sheet').addEventListener('touchmove', e => { if (sy0 !== null && e.touches[0].clientY - sy0 > 70) { sy0 = null; closeSheet(); } }, { passive: true });
+// Blatt folgt dem Finger und schliesst, wenn man weit oder schnell genug zieht
+let drag = null;
+const SH = $('#sheet');
+SH.addEventListener('touchstart', e => { drag = SH.scrollTop <= 0 ? { y0: e.touches[0].clientY, dy: 0, t0: performance.now() } : null; }, { passive: true });
+SH.addEventListener('touchmove', e => {
+  if (!drag) return;
+  const dy = e.touches[0].clientY - drag.y0;
+  if (dy <= 0 && drag.dy <= 0) { drag = null; return; }
+  drag.dy = Math.max(0, dy);
+  SH.style.transition = 'none'; SH.style.transform = `translateY(${drag.dy}px)`;
+  $('#scrim').style.opacity = String(Math.max(0, 1 - drag.dy / 420));
+}, { passive: true });
+SH.addEventListener('touchend', () => {
+  if (!drag) return;
+  const v = drag.dy / Math.max(1, performance.now() - drag.t0);
+  SH.style.transition = ''; SH.style.transform = ''; $('#scrim').style.opacity = '';
+  if (drag.dy > 120 || (drag.dy > 40 && v > 0.5)) closeSheet();
+  drag = null;
+});
 
 // ---------------------------------------------------------------- Navigation
 // Navigation mit fliessendem Übergang: die angetippte Kachel verwandelt sich in die Hauptkarte
