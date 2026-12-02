@@ -500,5 +500,7 @@ html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; 
 .learn-entry strong { font:500 clamp(24px,5vw,35px)/1.15 var(--serif) }
 .learn-entry strong em { color:color-mix(in srgb,var(--ink) 50%,#b8892c) }
 .learn-entry span span { font-size:13px; color:var(--ink2) }
-.learn-entry b { font-size:24px }
 .learned-tick { position:absolute; top:4px; right:6px; color:var(--d); font-size:12px }
+
+.navmark { display:inline-block; width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+.navmark.forward { transform:rotate(180deg) }

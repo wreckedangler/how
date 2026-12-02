@@ -18,7 +18,6 @@
 .pathcard h2,.reading h2,.bench h2,.groupname { margin:8px 0; font:500 clamp(23px,3.6vw,32px)/1.15 var(--serif); letter-spacing:-.025em }
 .pathcard p { margin:0; font-size:14px }
 .pathcard small,.fine,.drop small,#storage-note { color:var(--ink2); font-size:12px; line-height:1.6 }
-.cardarrow { position:absolute; top:20px; right:20px; color:var(--ink2) }
 .specimens { display:flex; align-items:center; padding:8px 0 23px }
 .specimens > i { width:16px; border-top:1px solid var(--line2) }
 .pathcard:first-child { grid-column:1/-1 }
@@ -64,3 +63,5 @@
 .vacancies i { display:grid; place-items:center; width:48px; height:44px; border:1px dashed var(--line2); border-radius:9px; color:var(--ink3); font-style:normal }
 @media(prefers-color-scheme:dark) { .workshop .pillbtn.dark { color:#17140f } }
 .field:not(.owned) { filter:grayscale(.85); opacity:.76 }
+
+.crumb .navmark { width:15px; height:15px; vertical-align:-.18em; margin-inline-end:2px }

@@ -579,7 +579,9 @@ function tourStep(i, first = false) {
   $('#ttext').innerHTML = esc(text).replace('§N§', '<b class="cnt">0</b>');
   if (last) countUp($('#ttext .cnt'), ancestors(id).size, 1200, first ? 600 : 1100);
   $('#tprev').disabled = t.i === 0;
-  $('#tnext').textContent = last ? '↺' : '›';
+  $('#tnext use').setAttribute('href', 'icons/navigation.svg#' + (last ? 'repeat' : 'back'));
+  $('#tnext svg').classList.toggle('forward', !last);
+  $('#tnext').setAttribute('aria-label', last ? 'Reise wiederholen' : 'Weiter');
   $('#tour').style.setProperty('--c', col(id));
   fitText($('#tour'));
   buzz(6);
@@ -709,7 +711,7 @@ function openSheet(id, instant = false) {
       <div><span class="pill" style="--c:${t.color}"><span class="tdot"></span>${t.label}${n.era ? ` <span class="era">${esc(n.era)}</span>` : ''}</span><h3>${esc(hy(n.name))}</h3></div></div>
     <div class="stats"><div><b>${tier(id)}</b><span>Stufe</span></div><div><b>${ancestors(id).size}</b><span>Bausteine</span></div><div><b>${descendants(id).size}</b><span>führt zu</span></div></div>
     ${miniTree(id)}
-    <a class="pillbtn" href="lernen.html#ding/${encodeURIComponent(id)}">Dieses Ding üben →</a>
+    <a class="pillbtn" href="lernen.html#ding/${encodeURIComponent(id)}">Dieses Ding üben</a>
     <p class="desc">${esc(n.desc || '')}</p>
     <span class="autonote ${n.checked ? 'ok' : ''}">${n.checked ? '✓ Auf Vollständigkeit und Korrektheit geprüft' : 'Prüfung auf Vollständigkeit und Korrektheit ausstehend'}</span>
     ${n.warn ? `<span class="warn">⚠︎ ${esc(n.warn)}</span>` : ''}

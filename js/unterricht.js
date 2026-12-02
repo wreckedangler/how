@@ -32,7 +32,7 @@ function route(){
   document.title=u.title+' · Ursprung';
   document.querySelectorAll('.learnnav a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   const go=(v,label)=>'<a class="pillbtn dark" href="#'+id+'/'+v+'">'+label+'</a>';
-  const pdf=(file,label)=>'<a class="pillbtn" href="material/'+id+'-'+file+'.pdf">'+label+' ↗</a>';
+  const pdf=(file,label)=>'<a class="pillbtn" href="material/'+id+'-'+file+'.pdf">'+label+'</a>';
   let body='';
   if(view==='kinderbogen') body=handout(u);
   else if(view==='handreichung') body=guide(u);
@@ -43,7 +43,7 @@ function route(){
   else if(view==='familie')body=section('Fünf Minuten zu Hause',paragraph(u.family)+'<details><summary>Gemeinsam nachschauen</summary>'+paragraph(u.story)+'</details>');
   else body=paragraph(u.goal)+'<div class="unitactions">'+go('auftrag','Partner- oder Beamerauftrag starten')+go('rueckblick','Folgestunde öffnen')+go('familie','Familienentdeckung')+'</div><div class="unitactions">'+pdf('kinderbogen','Kinderbogen · PDF')+pdf('handreichung','Handreichung · PDF')+'</div>'+guide(u);
   const titles={kinderbogen:'Kinderbogen',handreichung:'Handreichung',auftrag:'Partnerauftrag',rueckblick:'Folgestunde',familie:'Familienentdeckung'};
-  root.innerHTML=(view?'<a class="crumb" href="#'+id+'">← Zur Lektion</a>':'')+'<div class="learnhead"><p>'+u.title+' · '+(titles[view]||'Unterrichtspaket · ab der 3. Klasse')+'</p><h1 tabindex="-1">'+u.question+'</h1></div><article class="unitbody">'+body+'</article>';
+  root.innerHTML=(view?'<a class="crumb" href="#'+id+'"><svg class="navmark back" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#back"></use></svg> Zur Lektion</a>':'')+'<div class="learnhead"><p>'+u.title+' · '+(titles[view]||'Unterrichtspaket · ab der 3. Klasse')+'</p><h1 tabindex="-1">'+u.question+'</h1></div><article class="unitbody">'+body+'</article>';
   if(view==='auftrag')bindTree(u);
   root.querySelector('h1').focus({preventScroll:true});scrollTo(0,0);
 }
