@@ -3,6 +3,7 @@ import {units} from './units.js';
 import {BY_ID,SYM} from './store.js';
 import {atlasGraphics} from './atlas-graphics.js';
 import {shuffle} from './exercise.js';
+import {paths} from './paths.js';
 
 const {med}=atlasGraphics(id=>BY_ID[id],id=>SYM[id]);
 const root=document.querySelector('#unit');
@@ -26,11 +27,25 @@ function handout(u){
 function slots(u,interactive){
   return '<div class="branches">'+u.labels.map((label,i)=>'<div><small>'+label+'</small>'+(interactive?'<button data-slot="'+i+'" aria-label="'+label+'">Hier einsetzen</button>':'<div class="write"></div>')+'</div>').join('')+'</div>';
 }
+const backIcon='<svg class="navmark back" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#back"></use></svg>';
+const nextIcon='<svg class="navmark forward go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#back"></use></svg>';
+// Übersicht: alle Unterrichtspakete als Karten, gleich aufgebaut wie die Lernpfade
+function overview(){
+  document.title='Unterrichten · Ursprung';
+  root.innerHTML='<div class="learnhead"><p class="kicker">Für Lehrpersonen · ab der 3. Klasse</p><h1 tabindex="-1">Für den <em>Unterricht.</em></h1><p>Je eine Lektion von 25 Minuten mit Partnerauftrag, Kinderbogen, Handreichung und einer kurzen Wiederholung in der Folgestunde.</p></div><div class="pathlist">'+
+    Object.entries(units).map(([id,u])=>{
+      const p=paths.find(p=>p.id===id);
+      const chain=p?'<div class="specimens">'+p.stops.map(([s])=>BY_ID[s]?med(s):'').join('<i aria-hidden="true"></i>')+'</div>':'';
+      return '<a class="pathcard" style="--accent:'+(p?p.color:'#b8892c')+'" href="#'+id+'">'+chain+'<span class="kicker">25 Min. · '+esc(u.title)+'</span><h2>'+esc(u.question)+'</h2><p>'+esc(u.goal)+'</p>'+nextIcon+'</a>';
+    }).join('')+'</div><p class="fine">Unterrichtsentwürfe · Externe fachliche Freigabe und Erprobung stehen aus.</p>';
+  root.querySelector('h1').focus({preventScroll:true});scrollTo(0,0);
+}
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function route(){
   const [slug,view]=location.hash.slice(1).split('/');
-  const id=Object.hasOwn(units,slug)?slug:'brot',u=units[id];
+  if(!Object.hasOwn(units,slug)){overview();return;}
+  const id=slug,u=units[id];
   document.title=u.title+' · Ursprung';
-  document.querySelectorAll('.learnnav a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   const go=(v,label)=>'<a class="pillbtn dark" href="#'+id+'/'+v+'">'+label+'</a>';
   const go2=(v,label)=>'<a class="pillbtn" href="#'+id+'/'+v+'">'+label+'</a>';
   const pdf=(file,label)=>'<a class="pillbtn" href="material/'+id+'-'+file+'.pdf">'+label+'</a>';
@@ -44,7 +59,7 @@ function route(){
   else if(view==='familie')body=section('Fünf Minuten zu Hause',paragraph(u.family)+'<details><summary>Gemeinsam nachschauen</summary>'+paragraph(u.story)+'</details>');
   else body='<div class="unitactions">'+go('auftrag','Partner- oder Beamerauftrag starten')+go2('rueckblick','Folgestunde öffnen')+go2('familie','Familienentdeckung')+'</div><div class="unitactions">'+pdf('kinderbogen','Kinderbogen · PDF')+pdf('handreichung','Handreichung · PDF')+'</div>'+guide(u);
   const titles={kinderbogen:'Kinderbogen',handreichung:'Handreichung',auftrag:'Partnerauftrag',rueckblick:'Folgestunde',familie:'Familienentdeckung'};
-  root.innerHTML=(view?'<a class="crumb" href="#'+id+'"><svg class="navmark back" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#back"></use></svg>Zur Lektion</a>':'')+'<div class="learnhead"><p class="kicker">'+u.title+' · '+(titles[view]||'Unterrichtspaket · ab der 3. Klasse')+'</p><h1 tabindex="-1">'+u.question+'</h1></div><article class="unitbody">'+body+'</article>';
+  root.innerHTML=(view?'<a class="crumb" href="#'+id+'">'+backIcon+'Unterrichtspaket</a>':'<a class="crumb" href="#">'+backIcon+'Alle Pakete</a>')+'<div class="learnhead"><p class="kicker">'+u.title+' · '+(titles[view]||'Unterrichtspaket · ab der 3. Klasse')+'</p><h1 tabindex="-1">'+u.question+'</h1></div><article class="unitbody">'+body+'</article>';
   if(view==='auftrag')bindTree(u);
   root.querySelector('h1').focus({preventScroll:true});scrollTo(0,0);
 }
