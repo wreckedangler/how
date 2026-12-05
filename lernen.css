@@ -1,67 +1,111 @@
-.workshop { max-width:920px; margin:auto; padding:24px clamp(16px,4vw,44px) 64px }
+/* Lernwerkstatt: gleiche Formsprache wie das Periodensystem (weiche Schattenkante statt Rand,
+   Versalien für Abschnitte, Medaillons für Dinge, Umschalter statt Reiter) */
+.workshop { max-width:920px; margin:auto; padding:calc(env(safe-area-inset-top) + 22px) clamp(16px,4vw,44px) 64px }
 .workshop a { color:inherit; text-decoration:none }
 .workshop .brand a { display:inline-flex; align-items:center; gap:10px }
-.workshop .brand .backlink { margin-left:auto; font-size:12px; color:var(--ink2) }
-.learnnav { display:flex; gap:22px; margin:30px 0; border-bottom:1px solid var(--line2) }
-.learnnav a { padding:10px 2px; font-size:14px; color:var(--ink2) }
-.learnnav [aria-current] { border-bottom:2px solid var(--ink); color:var(--ink); font-weight:650 }
-.learnhead { margin:32px 0 26px }
-.learnhead h1 { font:500 clamp(40px,7vw,66px)/1.05 var(--serif); letter-spacing:-.04em; margin:0; overflow-wrap:anywhere }
+.workshop .brand .backlink { margin-left:auto; font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink3); font-weight:650; padding:8px 0 }
+.workshop .brand .backlink:hover { color:var(--ink) }
+
+/* Umschalter wie «Nach Stufe / Nach Bereich» */
+.learnnav { display:flex; width:max-content; max-width:100%; overflow-x:auto; scrollbar-width:none; margin:26px 0 6px; padding:4px; gap:2px; border-radius:15px; background:var(--paper2) }
+.learnnav::-webkit-scrollbar { display:none }
+.learnnav a { padding:8px 16px; border-radius:11px; font-size:13px; font-weight:650; color:var(--ink3); white-space:nowrap; transition:color .25s,background .25s,box-shadow .25s }
+.learnnav a:hover { color:var(--ink) }
+.learnnav [aria-current] { background:var(--card); box-shadow:var(--s1); color:var(--ink) }
+
+/* Kopf: Kennzeile in Versalien über dem Titel, wie die Abschnittsköpfe der Startseite */
+.learnhead { margin:30px 0 24px }
+.kicker { display:block; margin:0 0 10px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink3); font-weight:650; line-height:1.5 }
+.learnhead h1 { font:500 clamp(40px,10vw,64px)/1 var(--serif); letter-spacing:-.035em; margin:0; overflow-wrap:anywhere; hyphens:auto }
 .learnhead h1:focus { outline:0 }
-.learnhead em { color:color-mix(in srgb,var(--ink) 50%,#b8892c) }
-.learnhead p,.reading p,.pathcard p { color:var(--ink2); line-height:1.55 }
-.learnhead p { max-width:65ch }
-.pathlist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px }
-.pathcard,.reading,.bench { position:relative; border:1px solid var(--line2); border-radius:22px; padding:clamp(19px,3vw,30px); background:var(--grain),var(--card); box-shadow:var(--s1) }
-.pathcard { background:var(--grain),linear-gradient(145deg,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card) 75%); transition:transform .2s,box-shadow .2s }
-.pathcard:hover { transform:translateY(-2px); box-shadow:var(--s2) }
-.pathcard h2,.reading h2,.bench h2,.groupname { margin:8px 0; font:500 clamp(23px,3.6vw,32px)/1.15 var(--serif); letter-spacing:-.025em }
-.pathcard p { margin:0; font-size:14px }
-.pathcard small,.fine,.drop small,#storage-note { color:var(--ink2); font-size:12px; line-height:1.6 }
-.specimens { display:flex; align-items:center; padding:8px 0 23px }
-.specimens > i { width:16px; border-top:1px solid var(--line2) }
+.learnhead em { font-style:italic; color:color-mix(in srgb,var(--ink) 55%,#b8892c) }
+.learnhead p:not(.kicker),.reading p,.pathcard p { color:var(--ink2); line-height:1.55 }
+.learnhead p:not(.kicker) { max-width:34em; margin:14px 0 0; font-size:16.5px }
+
+/* Karten: weiche Kante wie Entdecken-Karten und Suchfeld */
+.pathlist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.pathcard,.reading,.bench { position:relative; border-radius:24px; padding:clamp(18px,3vw,28px); background:var(--grain),var(--card); box-shadow:var(--s1),0 0 0 1px var(--line) }
+.pathcard { display:flex; flex-direction:column; background:var(--grain),linear-gradient(150deg,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card) 70%); transition:transform .25s var(--ease),box-shadow .25s }
+.pathcard:hover { transform:translateY(-2px); box-shadow:var(--s2),0 0 0 1px var(--line) }
+.pathcard:active { transform:scale(.985) }
+.pathcard h2,.reading h2,.bench h2 { margin:6px 0 8px; font:500 clamp(23px,3.6vw,30px)/1.15 var(--serif); letter-spacing:-.02em }
+.pathcard p { margin:0; font-size:14.5px }
+.pathcard .kicker { margin:0 }
+.pathcard .go { position:absolute; right:20px; bottom:20px; color:var(--ink3) }
+.pathcard p { padding-right:26px }
+.fine,.drop small,#storage-note { color:var(--ink3); font-size:12px; line-height:1.6 }
+.fine { margin:18px 0 0 }
+.specimens { display:flex; align-items:center; padding:2px 0 20px }
+.specimens > i { width:16px; border-top:1.5px solid var(--line2) }
 .pathcard:first-child { grid-column:1/-1 }
 @media(min-width:700px) {
-.pathcard:first-child { min-height:172px; padding-right:40%; display:flex; flex-direction:column; justify-content:center }
+.pathcard:first-child { min-height:172px; padding-right:40%; justify-content:center }
 .pathcard:first-child .specimens { position:absolute; right:8%; top:50%; transform:translateY(-50%); padding:0 }
 }
-.crumb { font-size:13px; color:var(--ink2); display:inline-block; padding:8px }
+
+/* Zurück: runder Knopf wie im Baum, mit Beschriftung */
+.crumb { display:inline-flex; align-items:center; gap:4px; margin-top:20px; padding:8px 14px 8px 9px; border-radius:999px; font-size:13px; font-weight:650; color:var(--ink2); background:var(--card); box-shadow:var(--s1),0 0 0 1px var(--line); transition:transform .15s }
+.crumb:active { transform:scale(.95) }
+.crumb .navmark { width:16px; height:16px }
+
 .reading,.bench { max-width:740px }
 .reading p { max-width:60ch }
-.reading aside { border-left:3px solid var(--accent); padding:4px 18px; margin:22px 0; background:color-mix(in srgb,var(--accent) 6%,var(--card)) }
-.reading aside strong { display:block; margin-top:8px }
+/* Abschnittskopf wie im Detailblatt («Braucht», «Mit Werkzeug») */
+.workshop .dsec { margin:22px 0 10px }
+.reading .chip { padding-right:13px }
+/* Lernheft-Auftrag: getönte Einlage statt Randstrich */
+.reading aside { margin:24px 0; padding:16px 18px; border-radius:18px; background:color-mix(in srgb,var(--accent) 8%,var(--card)); box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent) inset }
+.reading aside strong { display:flex; align-items:center; gap:8px; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:color-mix(in srgb,var(--accent) 70%,var(--ink)); font-weight:700 }
+.reading aside strong::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent) }
+.reading aside p { margin:8px 0 0; color:var(--ink) }
 .workshop .pillbtn.dark { color:#f6eedb }
-.workshop progress { width:100%; height:9px; accent-color:#64864f }
-.filters { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 }
-.filters input,.filters select { border:1px solid var(--line2); background:var(--card); color:var(--ink); padding:12px; border-radius:12px; font:inherit; min-width:0 }
+.workshop .pillbtn { padding:12px 18px; font-size:14px }
+
+/* Sammlung */
+.workshop progress { -webkit-appearance:none; appearance:none; display:block; width:100%; height:6px; border:0; border-radius:99px; overflow:hidden; background:var(--paper2) }
+.workshop progress::-webkit-progress-bar { background:var(--paper2); border-radius:99px }
+.workshop progress::-webkit-progress-value { background:var(--ink); border-radius:99px }
+.workshop progress::-moz-progress-bar { background:var(--ink); border-radius:99px }
+.filters { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 6px }
+.filters input,.filters select { border:0; background:var(--card); color:var(--ink); padding:14px 16px; border-radius:18px; font:inherit; font-size:16px; min-width:0; box-shadow:var(--s1),0 0 0 1px var(--line); outline:none; transition:box-shadow .2s; -webkit-appearance:none; appearance:none }
+.filters input:focus,.filters select:focus { box-shadow:var(--s1),0 0 0 1.5px var(--ink) }
 .filters input { flex:1 1 180px }
-.groupname { margin-top:28px }
-.groupname small { font:13px var(--sans); color:var(--ink2) }
-.target { display:flex; align-items:center; gap:12px; margin-bottom:22px; font:500 23px var(--serif) }
-.bench .actions { display:flex; margin-top:12px }
-.drop,.options { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-.drop { min-height:85px; padding:12px; border-radius:14px; border:1px dashed var(--ink3); background:var(--paper); margin:16px 0 }
+.filters select { padding-right:38px; background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23958c7c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/16px }
+.workshop .tsec { margin-top:30px }
+.field:not(.owned) { filter:saturate(.3); opacity:.72 }
+.field:not(.owned):hover { filter:none; opacity:1 }
+
+/* Übung */
+.target { display:flex; align-items:center; gap:12px; margin-bottom:18px; font:500 23px var(--serif); letter-spacing:-.01em }
+.bench .actions { display:flex; margin-top:14px }
+.drop,.options { display:flex; flex-wrap:wrap; align-items:center; gap:7px }
+.drop { min-height:80px; padding:12px; border-radius:18px; border:1.5px dashed var(--line2); background:var(--paper); margin:16px 0 }
 .drop small { margin-left:auto }
-.drop.correct { border:1px solid #628766 }
-.options button,.drop button { border:1px solid var(--line2); padding:10px 13px; min-height:44px; border-radius:12px; background:var(--card); box-shadow:var(--s1); text-align:left }
-.drop button { background:var(--paper2) }
+.drop.correct { border:1.5px solid #5b8a5f; background:color-mix(in srgb,#5b8a5f 7%,var(--paper)) }
+/* Antwortkarten wie die Chips im Detailblatt */
+.options button,.drop button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:4px 13px 4px 4px; border-radius:13px; background:var(--card); box-shadow:var(--s1),0 0 0 1px var(--line); font-size:14px; font-weight:560; text-align:left; transition:transform .15s }
+.options button:not(:has(.med)),.drop button:not(:has(.med)) { padding:10px 14px }
+.options button:active,.drop button:active { transform:scale(.95) }
 .options button { cursor:grab }
-.feedback { min-height:1.3em; font-size:14px }
+.feedback { min-height:1.3em; font-size:14px; color:var(--ink2) }
 .options[hidden] { display:none }
 .workshop button:disabled { cursor:default }
-#check:disabled { opacity:.48 }
-.workshop :focus-visible { outline:3px solid var(--ink2); outline-offset:3px }
-@media(max-width:540px) { .pathlist { grid-template-columns:1fr } .workshop { padding-top:16px } .learnnav { margin:16px 0 } }
-@media(prefers-reduced-motion:reduce) { .pathcard { transition:none } .pathcard:hover { transform:none } }
-.materials,.practice-links { display:flex; align-items:center; flex-wrap:wrap; gap:7px }
-.materials small { flex-basis:100%; color:var(--ink2); margin-bottom:3px }
-.materials span { border:1px solid var(--line2); padding:6px 10px; border-radius:20px; font-size:13px }
-.practice-links { margin-top:16px; gap:16px; font-size:13px; color:var(--ink2) }
-.practice-links a { text-decoration:underline; text-underline-offset:3px }
-.options button,.drop button { display:inline-flex; align-items:center; gap:7px }
+#check:disabled { opacity:.4 }
+.workshop :focus-visible { outline:2px solid var(--ink); outline-offset:3px }
 .vacancies { display:contents }
-.vacancies i { display:grid; place-items:center; width:48px; height:44px; border:1px dashed var(--line2); border-radius:9px; color:var(--ink3); font-style:normal }
-@media(prefers-color-scheme:dark) { .workshop .pillbtn.dark { color:#17140f } }
-.field:not(.owned) { filter:grayscale(.85); opacity:.76 }
+.vacancies i { display:grid; place-items:center; width:44px; height:44px; border:1.5px dashed var(--line2); border-radius:13px; color:var(--ink3); font-style:normal }
+.practice-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px }
+.practice-links a { display:inline-flex; align-items:center; padding:10px 16px; border-radius:999px; font-size:13.5px; font-weight:650; color:var(--ink2); box-shadow:0 0 0 1px var(--line2) inset; transition:transform .15s }
+.practice-links a:active { transform:scale(.95) }
 
-.crumb .navmark { width:15px; height:15px; vertical-align:-.18em; margin-inline-end:2px }
+@media(max-width:540px) { .pathlist { grid-template-columns:1fr } .learnnav { margin:20px 0 4px } }
+@media(prefers-reduced-motion:reduce) { .pathcard,.crumb,.options button,.drop button { transition:none } .pathcard:hover { transform:none } }
+@media(prefers-color-scheme:dark) {
+  .workshop .pillbtn.dark { color:#17140f }
+  .learnhead em { color:var(--gold) }
+  .workshop progress::-webkit-progress-value { background:var(--gold) }
+  .workshop progress::-moz-progress-bar { background:var(--gold) }
+  .learnnav { background:rgba(255,236,200,.06) }
+  .learnnav [aria-current] { background:#2c2822 }
+  .drop.correct { border-color:#86b08a }
+}

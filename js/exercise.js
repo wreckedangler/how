@@ -39,19 +39,19 @@ export function exercise(node, nodes, requested = 'build') {
     const answers = node.steps.map((_,i) => String(i));
     const options = shuffle(answers);
     if (options.every((v,i) => v === answers[i])) options.reverse();
-    return {title:'Was kommt zuerst?', prompt:'Lege die Schritte in die Reihenfolge des Atlas.', ordered:true, answers, options:options.map(i => [i,node.steps[i]])};
+    return {title:'Was kommt zuerst?', prompt:'Lege die Arbeitsschritte in die richtige Reihenfolge.', ordered:true, answers, options:options.map(i => [i,node.steps[i]])};
   }
   if (ordinary(node) && needs.length) {
     const missing = requested === 'missing' && needs.length > 1;
     const answers = missing ? shuffle(needs).slice(0,1) : needs;
     const known = needs.filter(id => !answers.includes(id)).map(id => names.get(id));
-    return {title:missing ? 'Was fehlt?' : 'Bau es selbst', prompt:missing ? 'Schon bereit liegen ' + known.join(', ') + '. Was fehlt laut Atlas?' : 'Welche Ausgangsstoffe nennt der Atlas für dieses Ding? Werkzeuge bleiben draussen.', answers, options:choices(answers,[...needs,...(node.tools||[])])};
+    return {title:missing ? 'Was fehlt?' : 'Bau es selbst', prompt:missing ? 'Schon bereit liegen ' + known.join(', ') + '. Was fehlt noch?' : 'Was braucht dieses Ding? Werkzeuge bleiben draussen.', answers, options:choices(answers,[...needs,...(node.tools||[])])};
   }
   const uses = nodes.filter(n => n.needs?.includes(node.id));
   const eligible = uses.filter(ordinary);
   if (!node.warn && !node.safety && eligible.length) {
     const answers = [shuffle(eligible)[0].id];
-    return {title:'Was entsteht daraus?', prompt:'Welches dieser Dinge nutzt ' + node.name + ' im Atlas direkt als Ausgangsstoff?', answers, options:choices(answers,uses.map(n=>n.id))};
+    return {title:'Was entsteht daraus?', prompt:'Welches dieser Dinge braucht ' + node.name + ' direkt als Bestandteil?', answers, options:choices(answers,uses.map(n=>n.id))};
   }
   return {title:'Ordne es ein', prompt:'Welche Rolle hat dieses Ding im Periodensystem von Ursprung?', answers:[node.type],options:shuffle(Object.entries(TYPES).map(([id,t])=>[id,t.label]))};
 }

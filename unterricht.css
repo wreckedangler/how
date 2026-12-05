@@ -1,16 +1,27 @@
+/* Unterrichtspakete: gleiche Karten, Chips und Abschnittsköpfe wie im Periodensystem */
 .unitbody {max-width:740px}
-.unitbody section {margin:22px 0;padding:clamp(16px,3vw,26px);background:var(--grain),var(--card);border:1px solid var(--line2);border-radius:18px}
-.unitbody h2 {font:500 clamp(22px,4vw,30px)/1.15 var(--serif);margin:0 0 .5em}
-.unitbody p,.unitbody li {line-height:1.55}.unitbody a:not(.pillbtn){text-decoration:underline}
-.unitactions,.bank {display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-.bank button,.bank>span,.branches button {display:inline-flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--line2);border-radius:12px;padding:8px 12px;background:var(--card)}
-.bank [aria-pressed=true] {outline:2px solid var(--ink)}
+.unitbody section {margin:14px 0;padding:clamp(18px,3vw,26px);background:var(--grain),var(--card);border-radius:24px;box-shadow:var(--s1),0 0 0 1px var(--line)}
+.unitbody h2 {font:500 clamp(22px,4vw,28px)/1.15 var(--serif);letter-spacing:-.02em;margin:0 0 .5em}
+.unitbody p,.unitbody li {line-height:1.55;color:var(--ink2)}
+.unitbody b,.unitbody strong {color:var(--ink)}
+.unitbody ol {padding-left:1.2em;margin:0}.unitbody li+li {margin-top:12px}.unitbody li p {margin:4px 0 0}
+.unitbody a:not(.pillbtn){text-decoration:underline;text-underline-offset:3px}
+.unitactions,.bank {display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.unitactions+.unitactions {margin-top:0}
+/* Karten wie die Chips im Detailblatt */
+.bank button,.bank>span {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 13px 4px 4px;border-radius:13px;background:var(--card);box-shadow:var(--s1),0 0 0 1px var(--line);font-size:14px;font-weight:560;transition:transform .15s}
+.bank button:active {transform:scale(.95)}
+.bank [aria-pressed=true] {box-shadow:var(--s1),0 0 0 2px var(--ink)}
+/* Drei Plätze: Abschnittskopf in Versalien, darunter ein Feld wie in der Gedächtnisaufgabe */
 .branches {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
-.branches>div {border-top:2px solid var(--ink3);padding-top:7px}
-.branches small {display:block;margin-bottom:7px}.branches button{width:100%;justify-content:center;flex-wrap:wrap}.branches>div:nth-child(2){border-top-style:dashed}
-.unitbody details summary {cursor:pointer;padding:10px 0;font-weight:650}
+.branches small {display:block;margin-bottom:8px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);font-weight:700;line-height:1.4}
+.branches button {display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:4px 10px;border-radius:16px;border:1.5px dashed var(--line2);background:var(--paper);color:var(--ink3);font-size:13.5px;font-weight:600;flex-wrap:wrap;transition:border-color .2s,background .2s}
+.branches button:has(.med) {border-style:solid;border-color:var(--line);background:var(--card);color:var(--ink);box-shadow:var(--s1);justify-content:flex-start;padding-left:6px}
+.branches button:disabled:has(.med) {border-color:#5b8a5f}
+.unitbody details summary {cursor:pointer;padding:10px 0;font-weight:650;color:var(--ink)}
 .unitbody button:disabled {cursor:default}
-@media(max-width:480px){.branches{grid-template-columns:1fr}.branches>div{display:grid;grid-template-columns:1fr 1fr;align-items:center}}
+#message {min-height:1.3em;font-size:14px}
+@media(max-width:480px){.branches{grid-template-columns:1fr}.branches>div{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:center}.branches small{margin:0}}
 @page{size:A4;margin:15mm}
 @media print{
   :root{color-scheme:light;--ink:#181611;--card:white;--ink2:#39352f;--line2:#a69f94}

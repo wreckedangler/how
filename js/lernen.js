@@ -1,6 +1,6 @@
 import { atlasGraphics, fitText } from './atlas-graphics.js';
 import {get, mark, solved} from './progress.js';
-import { NODES, SYM, TYPES, load } from './store.js';
+import { NODES, SYM, TYPES, PLURAL, load } from './store.js';
 import { exercise, shuffle } from './exercise.js';
 import { paths } from './paths.js';
 
@@ -22,19 +22,22 @@ const position = p => {
 const { med: token, tile } = atlasGraphics(id => byId.get(id), id => symbols[id]);
 const line = p => '<div class="specimens">'+p.stops.map(([id])=>token(id)).join('<i aria-hidden="true"></i>')+'</div>';
 const link = (href,label) => '<a class="pillbtn dark" href="#'+href+'">'+label+'</a>';
-const header = (title,sub) => '<div class="learnhead"><h1 tabindex="-1">'+title+'</h1><p>'+sub+'</p></div>';
+const header = (title,sub,kicker) => '<div class="learnhead">'+(kicker?'<p class="kicker">'+kicker+'</p>':'')+'<h1 tabindex="-1">'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>';
+const icon = (name,cls='') => '<svg class="navmark '+cls+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#'+name+'"></use></svg>';
+const crumb = (href,label) => '<a class="crumb" href="#'+href+'">'+icon('back')+label+'</a>';
+const chip = id => '<span class="chip">'+token(id,'xs')+'<span>'+esc(byId.get(id).name)+'</span></span>';
 const pathUrl = (p,i=position(p)) => 'pfad/'+p.id+'/'+i;
 let filter='alle', query='';
 function library() {
   root.innerHTML=header('Die <em>Lernwerkstatt.</em>','Folge einem Material durch drei Stationen. Halte deine Beobachtungen auf Papier fest und prüfe danach, was du aus dem Gedächtnis erklären kannst.')+
     '<div class="pathlist">'+available.map(p=>{
       const i=position(p);
-      return '<a class="pathcard" style="--accent:'+p.color+'" href="#'+(done(p)?'bilanz/'+p.id:pathUrl(p))+'">'+line(p)+'<small>'+p.time+' Min. mit Zeichenaufträgen · '+(done(p)?'Abgeschlossen':i?i+' von 3 Stationen':'3 Stationen')+'</small><h2>'+p.title+'</h2><p>'+p.goal+'</p></a>';
-    }).join('')+'</div><p class="fine">Zeitangaben sind Richtwerte. Die fachliche Freigabe durch eine Lehrperson steht aus.</p>';
+      return '<a class="pathcard" style="--accent:'+p.color+'" href="#'+(done(p)?'bilanz/'+p.id:pathUrl(p))+'">'+line(p)+'<span class="kicker">'+p.time+' Min. · '+(done(p)?'Abgeschlossen':i?i+' von 3 Stationen':'3 Stationen')+'</span><h2>'+p.title+'</h2><p>'+p.goal+'</p>'+icon('back','forward go')+'</a>';
+    }).join('')+'</div><p class="fine">Jede Station mit Zeichenauftrag fürs Lernheft. Zeitangaben sind Richtwerte. Die fachliche Freigabe durch eine Lehrperson steht aus.</p>';
 }
 function collection() {
   const count=nodes.filter(n=>solved(n.id)).length;
-  root.innerHTML=header('Meine <em>Sammlung.</em>',count+' von '+nodes.length+' Dingen gelöst. Wähle ein Feld zum Üben. Dein Fortschritt bleibt in diesem Browser.')+
+  root.innerHTML=header('Meine <em>Sammlung.</em>','Wähle ein Feld zum Üben. Dein Fortschritt bleibt in diesem Browser.',count+' von '+nodes.length+' Dingen gelöst')+
     '<progress aria-label="Gelöste Dinge" value="'+count+'" max="'+nodes.length+'"></progress><div class="filters"><input type="search" aria-label="Sammlung durchsuchen" placeholder="Ding suchen …"><select aria-label="Lernstand"><option value="alle">Alle Dinge</option><option value="offen">Noch offen</option><option value="fertig">Gelöst</option></select></div><div id="fields"></div>';
   const input=root.querySelector('input'),select=root.querySelector('select');
   input.value=query; select.value=filter;
@@ -42,7 +45,7 @@ function collection() {
     const filtered=nodes.filter(n=>n.name.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')) && (filter==='alle'||Boolean(solved(n.id))===(filter==='fertig')));
     root.querySelector('#fields').innerHTML=Object.entries(TYPES).map(([type,info])=>{
       const group=filtered.filter(n=>n.type===type);
-      return group.length?'<h2 class="groupname">'+info.label+' <small>'+group.length+'</small></h2><div class="ptable">'+group.map((n,i)=>tile(n,i)).join('')+'</div>':'';
+      return group.length?'<h2 class="tsec"><span class="tdot" style="--c:'+info.color+'"></span>'+(PLURAL[type]||info.label)+'<span class="n">'+group.length+'</span></h2><div class="ptable">'+group.map((n,i)=>tile(n,i)).join('')+'</div>':'';
     }).join('') || '<p>Keine passenden Dinge. Ändere den Suchbegriff oder den Lernstand.</p>';
     for (const b of root.querySelectorAll('.ptable [data-id]')) {
       b.classList.add('field');
@@ -58,9 +61,9 @@ function station(p,i) {
   const [id,title,reading,task]=p.stops[i], n=byId.get(id);
   const build=exercise(n,nodes,'build');
   const ingredients=build.title==='Bau es selbst'
-    ? '<div class="materials"><small>Ausgangsstoffe im Atlas</small>'+build.answers.map(id=>'<span>'+esc(byId.get(id).name)+'</span>').join('')+'</div>'
+    ? '<div class="dsec">Braucht</div><div class="chips">'+build.answers.map(chip).join('')+'</div>'
     : '';
-  root.innerHTML='<a class="crumb" href="#pfade"><svg class="navmark back" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#back"></use></svg> Lernpfade</a>'+header(title,p.title+' · Station '+(i+1)+' von 3')+
+  root.innerHTML=crumb('pfade','Lernpfade')+header(title,'',p.title+' · Station '+(i+1)+' von 3')+
     '<article class="reading" style="--accent:'+p.color+'">'+line(p)+'<h2>'+esc(n.name)+'</h2><p>'+reading+'</p>'+ingredients+'<aside><strong>In dein Lernheft</strong><p>'+task+'</p></aside>'+link('uebung/'+p.id+'/'+i,'Zur Gedächtnisaufgabe')+'</article>';
 }
 function transfer(p) {
@@ -68,11 +71,11 @@ function transfer(p) {
   play({title:'Der Rückblick',prompt,answers:['0'],options:shuffle(responses.map((v,i)=>[String(i),v]))},p.title,()=>mark('abschluss.'+p.id),link('bilanz/'+p.id,'Zur Zusammenfassung'),'pfade');
 }
 function summary(p) {
-  root.innerHTML=header('Pfad <em>abgeschlossen.</em>',p.title)+'<article class="reading" style="--accent:'+p.color+'">'+line(p)+'<h2>Das kannst du jetzt erklären</h2><p>'+p.summary+'</p><aside><strong>Erzähl es weiter</strong><p>'+p.goal+' Nutze deine Zeichnungen und die drei Stationen für eine Erklärung in eigenen Worten.</p></aside>'+link('sammlung','Zur Sammlung')+' <a class="crumb" href="#'+pathUrl(p,0)+'">Pfad wiederholen</a></article>';
+  root.innerHTML=header('Pfad <em>abgeschlossen.</em>','',p.title)+'<article class="reading" style="--accent:'+p.color+'">'+line(p)+'<h2>Das kannst du jetzt erklären</h2><p>'+p.summary+'</p><aside><strong>Erzähl es weiter</strong><p>'+p.goal+' Nutze deine Zeichnungen und die drei Stationen für eine Erklärung in eigenen Worten.</p></aside>'+link('sammlung','Zur Sammlung')+'<nav class="practice-links"><a href="#'+pathUrl(p,0)+'">Pfad wiederholen</a></nav></article>';
 }
 function play(q,context,onSolve,next,back,decoration='') {
   let selected=[],pass=false;
-  root.innerHTML='<a class="crumb" href="#'+back+'"><svg class="navmark back" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons/navigation.svg#back"></use></svg> Zurück</a>'+header(q.title,esc(context))+'<article class="bench">'+decoration+'<h2>'+esc(q.prompt)+'</h2><p class="fine">Tippe Karten an oder ziehe sie ins Feld. Durch Antippen im Feld nimmst du sie zurück.</p><div class="drop" aria-label="Antwortfeld"></div><div class="options"></div><p role="status" class="feedback"></p><div class="actions"><button class="pillbtn dark" id="check">Antwort prüfen</button></div></article>';
+  root.innerHTML=crumb(back,'Zurück')+header(q.title,'',esc(context))+'<article class="bench">'+decoration+'<h2>'+esc(q.prompt)+'</h2><p class="fine">Tippe Karten an oder ziehe sie ins Feld. Durch Antippen im Feld nimmst du sie zurück.</p><div class="drop" aria-label="Antwortfeld"></div><div class="options"></div><p role="status" class="feedback"></p><div class="actions"><button class="pillbtn dark" id="check">Antwort prüfen</button></div></article>';
   const drop=root.querySelector('.drop'), options=root.querySelector('.options'), feedback=root.querySelector('.feedback'),check=root.querySelector('#check');
   const labels=new Map(q.options);
   const cardLabel=id=>!q.ordered && byId.has(id) && decoration ? token(id,'xs')+esc(labels.get(id)) : esc(labels.get(id));
@@ -123,7 +126,7 @@ function route() {
     const variants=guided?'':[...new Map(['build','missing','order'].map(m=>[exercise(n,nodes,m).title,m])).entries()]
       .filter(([title])=>title!==question.title)
       .map(([title,m])=>'<a href="#'+base+'/'+m+'">'+title+'</a>').join('');
-    const practiceLinks=guided?'':'<nav class="practice-links" aria-label="Weiter üben"><a href="index.html#/'+encodeURIComponent(id)+'/needs">Im Atlas nachschlagen</a>'+variants+'</nav>';
+    const practiceLinks=guided?'':'<nav class="practice-links" aria-label="Weiter üben"><a href="index.html#/'+encodeURIComponent(id)+'/needs">Im Baum ansehen</a>'+variants+'</nav>';
     play(question,guided?p.title+' · Station '+(i+1):'Meine Sammlung',()=>{
       mark('ding.'+id);if(guided)mark(stationKey(p,i));
     },guided?link(pathUrl(p,i+1),i===2?'Zum Rückblick':'Zur nächsten Station'):link('sammlung','Zur Sammlung'),guided?pathUrl(p,i):'sammlung','<div class="target">'+token(id)+'<strong>'+esc(n.name)+'</strong></div>');
