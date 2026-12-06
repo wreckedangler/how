@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11100d" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Beginne mit nichts als der Natur und erschaffe nach echten Rezepten Ding um Ding – vom ersten Feuer bis zum Smartphone.">
+  <link rel="preconnect" href="https://tzobvtmmondyjhfnniah.supabase.co" crossorigin>
+  <link rel="preload" href="fonts/fraunces.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/inter.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css?v=d3">
+  <link rel="stylesheet" href="spiel.css?v=1">
+  <link rel="icon" href="icons/logo.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png?v=2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Erschaffe die Welt · Ursprung</title>
+</head>
+<body class="game">
+  <main id="game">
+    <header class="gtop">
+      <a class="brand" href="index.html" aria-label="Zurück zum Periodensystem"><img class="mark" src="icons/logo.svg?v=2" alt=""><span class="wm">Ursprung</span></a>
+      <button id="share" class="pillbtn gshare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>Teilen</button>
+    </header>
+
+    <section class="ghero">
+      <p class="kicker">Das Spiel</p>
+      <h1>Erschaffe <em>die Welt.</em></h1>
+      <div class="gprog" id="prog">
+        <div class="gnums"><span><b id="nfound">0</b> von <span id="ntotal">–</span> Dingen erschaffen</span><span id="nmaster" class="gmaster"></span></div>
+        <div class="gbar"><i id="gbar"></i></div>
+      </div>
+      <div class="miles" id="miles" aria-label="Meilensteine"></div>
+      <p class="nextmile" id="nextmile" aria-live="polite"></p>
+    </section>
+
+    <section class="greach">
+      <div class="sechead"><h2>In Reichweite</h2><button id="reachall" class="linkbtn">Alle zeigen</button></div>
+      <p class="hint" id="reachhint">Alles, wofür du schon alle Werkzeuge und Zwischenprodukte hast. Tippe auf ein Rätsel.</p>
+      <div id="task"></div>
+      <div id="reach" class="reach" role="list"></div>
+    </section>
+
+    <section class="gworld">
+      <div class="sechead"><h2>Deine Welt</h2><span id="worldn"></span></div>
+      <div class="wtools">
+        <div class="wfilter" id="wfilter" role="tablist" aria-label="Filter"></div>
+        <label class="search wsearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <input id="wq" type="search" placeholder="In deiner Welt suchen" autocomplete="off">
+        </label>
+      </div>
+      <div id="inv"></div>
+      <footer class="gfoot">
+        <p>Alle Rezepte stammen aus dem Periodensystem der Dinge: vereinfacht, aber echt. Gefährliche Stoffe werden nur freigegeben, nicht hergestellt.</p>
+        <button id="reset" class="linkbtn">Neu beginnen</button>
+      </footer>
+    </section>
+  </main>
+
+  <aside class="bench" id="bench" aria-label="Werkbank">
+    <div class="bench-in">
+      <div class="bench-head">
+        <span class="bench-title">Werkbank</span>
+        <span id="bstat" class="bstat" aria-live="polite"></span>
+        <button id="bclear" class="linkbtn" hidden>Leeren</button>
+      </div>
+      <div class="bench-row" id="bitems"></div>
+    </div>
+  </aside>
+
+  <div id="layer"></div>
+  <script type="module" src="js/spiel.js?v=1"></script>
+</body>
+</html>

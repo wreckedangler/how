@@ -509,3 +509,7 @@ html.vt-sheet::view-transition-new(root) { animation: .3s ease both vt-fade-in; 
 
 .navmark { display:inline-block; width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
 .navmark.forward { transform:rotate(180deg) }
+
+/* Einstieg ins Spiel «Erschaffe die Welt» */
+.play-entry a { background: var(--grain), radial-gradient(90% 120% at 100% 0%, rgba(106, 85, 180, .13), transparent 60%), radial-gradient(80% 120% at 0% 100%, rgba(210, 101, 58, .09), transparent 60%), var(--card); }
+.play-entry + .learn-entry { margin-top: 12px; }
